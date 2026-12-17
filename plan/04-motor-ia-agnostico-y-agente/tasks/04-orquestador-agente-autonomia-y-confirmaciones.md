@@ -1,6 +1,6 @@
 # Tarea 04 — Orquestador agéntico, política de autonomía y confirmaciones
 
-- **Estado:** `[ ]` Pendiente
+- **Estado:** `[x]` Completada
 - **Feature:** [04 — Motor de IA Agnóstico y Agente](../README.md)
 - **Dependencias:** [Tarea 01](./01-interfaz-llm-agnostica-y-tipos-comunes.md), [Tarea 03](./03-herramientas-financieras-del-agente.md)
 
@@ -26,10 +26,10 @@ Implementar el orquestador (`internal/ai/agent`) que gestiona el bucle de conver
 
 ## Subtareas
 
-- [ ] Implementar constructor de system prompt con fecha, moneda y catálogo activo.
-- [ ] Implementar `Agent.HandleTurn` con bucle de tool-calling acotado y memoria conversacional de ventana deslizante.
-- [ ] Implementar `ConfirmAction`, `CancelAction` y `UndoLastWrite` de manera determinística sobre `pending_actions` y `internal/service`.
-- [ ] Escribir tests completos usando `MockProvider`:
+- [x] Implementar constructor de system prompt con fecha, moneda y catálogo activo.
+- [x] Implementar `Agent.HandleTurn` con bucle de tool-calling acotado y memoria conversacional de ventana deslizante.
+- [x] Implementar `ConfirmAction`, `CancelAction` y `UndoLastWrite` de manera determinística sobre `pending_actions` y `internal/service`.
+- [x] Escribir tests completos usando `MockProvider`:
   - Caso 1: "compré un alfajor de 1000 pesos" → tool `add_expense` → respuesta + `UndoAction`.
   - Caso 2: "¿cómo voy este mes?" → tool `get_monthly_summary` → respuesta clara con números reales.
   - Caso 3: "borrá el último gasto" → tool `propose_delete_expense` → `PendingConfirmation` → `ConfirmAction` elimina el gasto.

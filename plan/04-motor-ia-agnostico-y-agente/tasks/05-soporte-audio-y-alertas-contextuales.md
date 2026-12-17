@@ -1,6 +1,6 @@
 # Tarea 05 — Soporte agnóstico de audio y alertas contextuales
 
-- **Estado:** `[ ]` Pendiente
+- **Estado:** `[x]` Completada
 - **Feature:** [04 — Motor de IA Agnóstico y Agente](../README.md)
 - **Dependencias:** [Tarea 02](./02-adaptador-google-gemini.md), [Tarea 04](./04-orquestador-agente-autonomia-y-confirmaciones.md)
 
@@ -20,9 +20,9 @@ Habilitar el procesamiento de notas de voz de forma compatible con la arquitectu
 
 ## Subtareas
 
-- [ ] Implementar `Agent.HandleAudioTurn` con ramificación limpia según `provider.Capabilities().SupportsAudio` y fallback `AudioTranscriber`.
-- [ ] Enriquecer payload de respuesta de `add_expense` y reglas de prompt para alertas contextuales `warning_80` y `exceeded`.
-- [ ] Escribir tests con `MockProvider` (con `SupportsAudio=true`, con `SupportsAudio=false` + transcriber, y con `SupportsAudio=false` sin transcriber) y test de alerta de presupuesto al superar 80% y 100%.
+- [x] Implementar `Agent.HandleAudioTurn` con ramificación limpia según `provider.Capabilities().SupportsAudio` y fallback `AudioTranscriber`.
+- [x] Enriquecer payload de respuesta de `add_expense` y reglas de prompt para alertas contextuales `warning_80` y `exceeded`.
+- [x] Escribir tests con `MockProvider` (con `SupportsAudio=true`, con `SupportsAudio=false` + transcriber, y con `SupportsAudio=false` sin transcriber) y test de alerta de presupuesto al superar 80% y 100%.
 
 ## Criterios de aceptación
 

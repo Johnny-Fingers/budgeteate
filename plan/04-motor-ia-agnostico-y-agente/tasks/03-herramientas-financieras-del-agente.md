@@ -1,6 +1,6 @@
 # Tarea 03 — Catálogo de herramientas financieras del agente
 
-- **Estado:** `[ ]` Pendiente
+- **Estado:** `[x]` Completada
 - **Feature:** [04 — Motor de IA Agnóstico y Agente](../README.md)
 - **Dependencias:** [Tarea 01](./01-interfaz-llm-agnostica-y-tipos-comunes.md), [Feature 02 completada](../../02-dominio-y-motor-financiero/README.md)
 
@@ -32,11 +32,11 @@ Cada ejecución de tool retorna un `ToolExecutionOutcome` que además del JSON p
 
 ## Subtareas
 
-- [ ] Definir interfaz `Tool` y `Registry` en `internal/ai/tools`.
-- [ ] Implementar herramientas de lectura conectadas a `CatalogService`, `ExpenseService` y `MetricsService`.
-- [ ] Implementar herramientas de escritura directa devolviendo metadata de deshacer y alertas de presupuesto.
-- [ ] Implementar herramientas de propuesta que persisten en `pending_actions` (SQLite) con expiración (ej. 15 minutos).
-- [ ] Escribir tests de cada herramienta contra servicios reales sobre SQLite temporal.
+- [x] Definir interfaz `Tool` y `Registry` en `internal/ai/tools`.
+- [x] Implementar herramientas de lectura conectadas a `CatalogService`, `ExpenseService` y `MetricsService`.
+- [x] Implementar herramientas de escritura directa devolviendo metadata de deshacer y alertas de presupuesto.
+- [x] Implementar herramientas de propuesta que persisten en `pending_actions` (SQLite) con expiración (ej. 15 minutos).
+- [x] Escribir tests de cada herramienta contra servicios reales sobre SQLite temporal.
 
 ## Criterios de aceptación
 

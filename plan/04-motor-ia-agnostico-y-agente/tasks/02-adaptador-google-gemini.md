@@ -1,6 +1,6 @@
 # Tarea 02 — Adaptador concreto para Google Gemini
 
-- **Estado:** `[ ]` Pendiente
+- **Estado:** `[x]` Completada
 - **Feature:** [04 — Motor de IA Agnóstico y Agente](../README.md)
 - **Dependencias:** [Tarea 01](./01-interfaz-llm-agnostica-y-tipos-comunes.md)
 
@@ -23,10 +23,10 @@ Implementar el adaptador `internal/ai/providers/gemini` que satisface `ai.Provid
 
 ## Subtareas
 
-- [ ] Implementar tipos internos de request/response de la API REST de Gemini.
-- [ ] Implementar traducción de mensajes, tool declarations, function calls/responses y audio inline.
-- [ ] Registrar el adaptador `gemini` en `internal/ai/registry.go`.
-- [ ] Escribir tests con `httptest.Server` simulando respuestas de texto, llamadas a herramientas, audio inline y errores `429`/`401`/`500`.
+- [x] Implementar tipos internos de request/response de la API REST de Gemini.
+- [x] Implementar traducción de mensajes, tool declarations, function calls/responses y audio inline.
+- [x] Registrar el adaptador `gemini` en `internal/ai/registry.go`.
+- [x] Escribir tests con `httptest.Server` simulando respuestas de texto, llamadas a herramientas, audio inline y errores `429`/`401`/`500`.
 
 ## Criterios de aceptación
 

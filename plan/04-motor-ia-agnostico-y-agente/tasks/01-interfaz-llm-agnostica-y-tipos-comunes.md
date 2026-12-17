@@ -1,6 +1,6 @@
 # Tarea 01 — Interfaz LLM agnóstica, tipos comunes y registry
 
-- **Estado:** `[ ]` Pendiente
+- **Estado:** `[x]` Completada
 - **Feature:** [04 — Motor de IA Agnóstico y Agente](../README.md)
 - **Dependencias:** [Feature 01 / Tarea 01](../../01-fundacion-y-base-de-datos/tasks/01-inicializar-proyecto-go-y-config.md)
 
@@ -32,10 +32,10 @@ Definir el contrato central del motor de IA completamente desacoplado de cualqui
 
 ## Subtareas
 
-- [ ] Definir interfaces y tipos agnósticos en `internal/ai/provider.go`.
-- [ ] Definir errores normalizados para aislar códigos HTTP específicos de cada API.
-- [ ] Implementar `Registry` / `Factory` en `internal/ai/registry.go`.
-- [ ] Implementar `MockProvider` en `internal/ai/mock.go` y tests unitarios del registry.
+- [x] Definir interfaces y tipos agnósticos en `internal/ai/provider.go`.
+- [x] Definir errores normalizados para aislar códigos HTTP específicos de cada API.
+- [x] Implementar `Registry` / `Factory` en `internal/ai/registry.go`.
+- [x] Implementar `MockProvider` en `internal/ai/mock.go` y tests unitarios del registry.
 
 ## Criterios de aceptación
 

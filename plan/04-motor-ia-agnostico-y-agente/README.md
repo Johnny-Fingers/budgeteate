@@ -1,6 +1,6 @@
 # Feature 04 — Motor de IA Agnóstico y Agente
 
-- **Estado:** `[ ]` Pendiente
+- **Estado:** `[x]` Completada
 - **Dependencias:** [01 — Fundación y Base de Datos](../01-fundacion-y-base-de-datos/README.md), [02 — Dominio y Motor Financiero](../02-dominio-y-motor-financiero/README.md)
 
 ## Objetivo
@@ -22,11 +22,11 @@ internal/ai/
 
 ## Tareas
 
-- [ ] [01 — Interfaz LLM agnóstica, tipos comunes y registry](./tasks/01-interfaz-llm-agnostica-y-tipos-comunes.md)
-- [ ] [02 — Adaptador concreto para Google Gemini](./tasks/02-adaptador-google-gemini.md)
-- [ ] [03 — Catálogo de herramientas financieras del agente](./tasks/03-herramientas-financieras-del-agente.md)
-- [ ] [04 — Orquestador agéntico, política de autonomía y confirmaciones](./tasks/04-orquestador-agente-autonomia-y-confirmaciones.md)
-- [ ] [05 — Soporte agnóstico de audio y alertas contextuales](./tasks/05-soporte-audio-y-alertas-contextuales.md)
+- [x] [01 — Interfaz LLM agnóstica, tipos comunes y registry](./tasks/01-interfaz-llm-agnostica-y-tipos-comunes.md)
+- [x] [02 — Adaptador concreto para Google Gemini](./tasks/02-adaptador-google-gemini.md)
+- [x] [03 — Catálogo de herramientas financieras del agente](./tasks/03-herramientas-financieras-del-agente.md)
+- [x] [04 — Orquestador agéntico, política de autonomía y confirmaciones](./tasks/04-orquestador-agente-autonomia-y-confirmaciones.md)
+- [x] [05 — Soporte agnóstico de audio y alertas contextuales](./tasks/05-soporte-audio-y-alertas-contextuales.md)
 
 ## Criterios de cierre de la feature
 
