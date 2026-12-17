@@ -1,6 +1,6 @@
 # Feature 05 — Bot de Telegram FIFO
 
-- **Estado:** `[ ]` Pendiente
+- **Estado:** `[x]` Completada
 - **Dependencias:** [03 — API HTTP, Autenticación y Backups (Tarea 04)](../03-api-http-autenticacion-y-backups/tasks/04-servicio-backup-sqlite-y-endpoint.md), [04 — Motor de IA Agnóstico y Agente](../04-motor-ia-agnostico-y-agente/README.md)
 
 ## Objetivo
@@ -9,10 +9,10 @@ Construir un cliente liviano de Telegram Bot API por **long-polling saliente en 
 
 ## Tareas
 
-- [ ] [01 — Cliente long-polling FIFO y whitelist de usuario](./tasks/01-cliente-long-polling-fifo-y-whitelist.md)
-- [ ] [02 — Integración con el agente para texto y notas de voz](./tasks/02-integracion-agente-texto-y-notas-de-voz.md)
-- [ ] [03 — Flujos de confirmación, botón deshacer y comando /backup](./tasks/03-flujos-confirmacion-deshacer-y-comando-backup.md)
-- [ ] [04 — Persistencia de offset, reintentos y graceful shutdown](./tasks/04-manejo-errores-reintentos-y-persistencia-offset.md)
+- [x] [01 — Cliente long-polling FIFO y whitelist de usuario](./tasks/01-cliente-long-polling-fifo-y-whitelist.md)
+- [x] [02 — Integración con el agente para texto y notas de voz](./tasks/02-integracion-agente-texto-y-notas-de-voz.md)
+- [x] [03 — Flujos de confirmación, botón deshacer y comando /backup](./tasks/03-flujos-confirmacion-deshacer-y-comando-backup.md)
+- [x] [04 — Persistencia de offset, reintentos y graceful shutdown](./tasks/04-manejo-errores-reintentos-y-persistencia-offset.md)
 
 ## Criterios de cierre de la feature
 

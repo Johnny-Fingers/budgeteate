@@ -1,6 +1,6 @@
 # Tarea 03 — Flujos de confirmación, botón deshacer y comando /backup
 
-- **Estado:** `[ ]` Pendiente
+- **Estado:** `[x]` Completada
 - **Feature:** [05 — Bot de Telegram FIFO](../README.md)
 - **Dependencias:** [Tarea 02](./02-integracion-agente-texto-y-notas-de-voz.md), [Feature 03 / Tarea 04](../../03-api-http-autenticacion-y-backups/tasks/04-servicio-backup-sqlite-y-endpoint.md)
 
@@ -25,10 +25,10 @@ Implementar la interactividad por botones inline en Telegram para deshacer altas
 
 ## Subtareas
 
-- [ ] Construir `InlineKeyboardMarkup` a partir de `UndoActions` y `PendingConfirmations`.
-- [ ] Implementar router de `callback_query` (`undo:*`, `confirm:*`, `cancel:*`) con limpieza de botones tras uso.
-- [ ] Implementar comando `/backup` conectado a `BackupService`.
-- [ ] Escribir tests de integración verificando clic en "Deshacer" (el gasto desaparece de SQLite), clic en "Confirmar"/"Cancelar" y comando `/backup` enviando archivo SQLite válido.
+- [x] Construir `InlineKeyboardMarkup` a partir de `UndoActions` y `PendingConfirmations`.
+- [x] Implementar router de `callback_query` (`undo:*`, `confirm:*`, `cancel:*`) con limpieza de botones tras uso.
+- [x] Implementar comando `/backup` conectado a `BackupService`.
+- [x] Escribir tests de integración verificando clic en "Deshacer" (el gasto desaparece de SQLite), clic en "Confirmar"/"Cancelar" y comando `/backup` enviando archivo SQLite válido.
 
 ## Criterios de aceptación
 

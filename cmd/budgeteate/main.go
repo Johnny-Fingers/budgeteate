@@ -9,14 +9,19 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 	"time"
 
+	"github.com/Johnny-Fingers/budgeteate/internal/ai"
+	"github.com/Johnny-Fingers/budgeteate/internal/ai/agent"
+	_ "github.com/Johnny-Fingers/budgeteate/internal/ai/providers/gemini"
 	"github.com/Johnny-Fingers/budgeteate/internal/config"
 	"github.com/Johnny-Fingers/budgeteate/internal/db"
 	"github.com/Johnny-Fingers/budgeteate/internal/httpapi"
 	"github.com/Johnny-Fingers/budgeteate/internal/repository"
 	"github.com/Johnny-Fingers/budgeteate/internal/service"
+	"github.com/Johnny-Fingers/budgeteate/internal/telegram"
 )
 
 func main() {
@@ -62,6 +67,8 @@ func main() {
 	budgetRepo := repository.NewBudgetRepository(conn)
 	expenseRepo := repository.NewExpenseRepository(conn)
 	metricsRepo := repository.NewMetricsRepository(conn)
+	pendingRepo := repository.NewPendingActionRepository(conn)
+	botStateRepo := repository.NewBotStateRepository(conn)
 
 	// Services
 	catalogSvc := service.NewCatalogService(catalogRepo)
@@ -93,29 +100,82 @@ func main() {
 		IdleTimeout:       120 * time.Second,
 	}
 
-	errCh := make(chan error, 1)
+	var tgBot *telegram.Bot
+	if cfg.Telegram.Enabled {
+		aiProvider, err := ai.NewProvider(cfg.AI)
+		if err != nil {
+			logger.Error("failed to initialize AI provider", "provider", cfg.AI.Provider, "error", err)
+			os.Exit(1)
+		}
+		logger.Info("AI provider ready",
+			"provider", aiProvider.Name(),
+			"supports_tools", aiProvider.Capabilities().SupportsTools,
+			"supports_audio", aiProvider.Capabilities().SupportsAudio,
+		)
+
+		ag := agent.New(agent.Deps{
+			Provider:     aiProvider,
+			Catalog:      catalogSvc,
+			Income:       incomeSvc,
+			Budget:       budgetSvc,
+			Expenses:     expenseSvc,
+			Metrics:      metricsSvc,
+			PendingRepo:  pendingRepo,
+			BaseCurrency: cfg.Finance.BaseCurrency,
+			Location:     cfg.Finance.Location,
+		})
+
+		tgBot = telegram.NewBot(telegram.BotDeps{
+			Client:        telegram.NewClient(cfg.Telegram.BotToken),
+			AllowedUserID: cfg.Telegram.AllowedUserID,
+			Agent:         ag,
+			Metrics:       metricsSvc,
+			Backup:        backupSvc,
+			StateRepo:     botStateRepo,
+			BaseCurrency:  cfg.Finance.BaseCurrency,
+			Location:      cfg.Finance.Location,
+			Logger:        logger,
+		})
+	} else {
+		logger.Info("telegram bot disabled (set TELEGRAM_ENABLED=true to enable)")
+	}
+
+	var wg sync.WaitGroup
+	errCh := make(chan error, 2)
+
+	wg.Add(1)
 	go func() {
+		defer wg.Done()
 		logger.Info("http server listening", "addr", httpSrv.Addr)
 		if err := httpSrv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			errCh <- err
+			errCh <- fmt.Errorf("http server: %w", err)
 		}
-		close(errCh)
 	}()
+
+	if tgBot != nil {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if err := tgBot.Run(ctx); err != nil {
+				errCh <- fmt.Errorf("telegram bot: %w", err)
+			}
+		}()
+	}
 
 	select {
 	case <-ctx.Done():
-		logger.Info("shutdown signal received; stopping http server")
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		if err := httpSrv.Shutdown(shutdownCtx); err != nil {
-			logger.Error("http server graceful shutdown failed", "error", err)
-		}
+		logger.Info("shutdown signal received; stopping services")
 	case srvErr := <-errCh:
-		if srvErr != nil {
-			logger.Error("http server error", "error", srvErr)
-			os.Exit(1)
-		}
+		logger.Error("service terminated with error", "error", srvErr)
+		stop()
 	}
 
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := httpSrv.Shutdown(shutdownCtx); err != nil {
+		logger.Error("http server graceful shutdown failed", "error", err)
+	}
+
+	wg.Wait()
 	logger.Info("budgeteate stopped cleanly")
 }

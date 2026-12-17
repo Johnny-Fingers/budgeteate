@@ -1,6 +1,6 @@
 # Tarea 04 — Persistencia de offset, reintentos y graceful shutdown
 
-- **Estado:** `[ ]` Pendiente
+- **Estado:** `[x]` Completada
 - **Feature:** [05 — Bot de Telegram FIFO](../README.md)
 - **Dependencias:** [Tarea 03](./03-flujos-confirmacion-deshacer-y-comando-backup.md)
 
@@ -22,10 +22,10 @@ Garantizar que el bot sobreviva reinicios del Samsung J7 Prime y cortes intermit
 
 ## Subtareas
 
-- [ ] Implementar lectura/escritura de `telegram_last_update_id` en `bot_state`.
-- [ ] Implementar backoff exponencial ante errores de red en el bucle `getUpdates`.
-- [ ] Cablear el arranque paralelo y apagado limpio del bot junto al servidor HTTP en `cmd/budgeteate/main.go`.
-- [ ] Escribir tests simulando reinicio del bot (verificando que retoma en `last_update_id + 1`) y corte temporal de red seguido de recuperación.
+- [x] Implementar lectura/escritura de `telegram_last_update_id` en `bot_state`.
+- [x] Implementar backoff exponencial ante errores de red en el bucle `getUpdates`.
+- [x] Cablear el arranque paralelo y apagado limpio del bot junto al servidor HTTP en `cmd/budgeteate/main.go`.
+- [x] Escribir tests simulando reinicio del bot (verificando que retoma en `last_update_id + 1`) y corte temporal de red seguido de recuperación.
 
 ## Criterios de aceptación
 

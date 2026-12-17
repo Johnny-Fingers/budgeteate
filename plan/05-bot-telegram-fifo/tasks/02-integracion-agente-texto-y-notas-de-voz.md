@@ -1,6 +1,6 @@
 # Tarea 02 — Integración con el agente para texto y notas de voz
 
-- **Estado:** `[ ]` Pendiente
+- **Estado:** `[x]` Completada
 - **Feature:** [05 — Bot de Telegram FIFO](../README.md)
 - **Dependencias:** [Tarea 01](./01-cliente-long-polling-fifo-y-whitelist.md), [Feature 04 / Tareas 04-05](../../04-motor-ia-agnostico-y-agente/README.md)
 
@@ -25,10 +25,10 @@ Conectar el consumidor de Telegram con el orquestador agnóstico del agente para
 
 ## Subtareas
 
-- [ ] Conectar recepción de texto con `agent.HandleTurn` y feedback `typing`.
-- [ ] Conectar recepción de `message.Voice` con descarga de archivo y `agent.HandleAudioTurn`.
-- [ ] Mapear errores normalizados de `internal/ai` a mensajes claros en español para el usuario.
-- [ ] Escribir tests de integración (Telegram mock HTTP + `MockProvider` + SQLite temporal) cubriendo mensaje de texto y nota de voz.
+- [x] Conectar recepción de texto con `agent.HandleTurn` y feedback `typing`.
+- [x] Conectar recepción de `message.Voice` con descarga de archivo y `agent.HandleAudioTurn`.
+- [x] Mapear errores normalizados de `internal/ai` a mensajes claros en español para el usuario.
+- [x] Escribir tests de integración (Telegram mock HTTP + `MockProvider` + SQLite temporal) cubriendo mensaje de texto y nota de voz.
 
 ## Criterios de aceptación
 

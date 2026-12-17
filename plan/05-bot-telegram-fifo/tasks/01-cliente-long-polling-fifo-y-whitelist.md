@@ -1,6 +1,6 @@
 # Tarea 01 — Cliente long-polling FIFO y whitelist de usuario
 
-- **Estado:** `[ ]` Pendiente
+- **Estado:** `[x]` Completada
 - **Feature:** [05 — Bot de Telegram FIFO](../README.md)
 - **Dependencias:** [Feature 01 / Tarea 01](../../01-fundacion-y-base-de-datos/tasks/01-inicializar-proyecto-go-y-config.md)
 
@@ -29,10 +29,10 @@ Implementar un cliente HTTP liviano para Telegram Bot API (usando `net/http` est
 
 ## Subtareas
 
-- [ ] Implementar cliente HTTP liviano de Telegram con `baseURL` inyectable para tests.
-- [ ] Implementar bucle consumidor secuencial FIFO y filtro estricto de whitelist.
-- [ ] Implementar comandos rápidos `/start`, `/help`, `/mes`, `/cancelar`.
-- [ ] Escribir tests con `httptest.Server` verificando orden FIFO de procesamiento y rechazo silencioso de usuarios no autorizados.
+- [x] Implementar cliente HTTP liviano de Telegram con `baseURL` inyectable para tests.
+- [x] Implementar bucle consumidor secuencial FIFO y filtro estricto de whitelist.
+- [x] Implementar comandos rápidos `/start`, `/help`, `/mes`, `/cancelar`.
+- [x] Escribir tests con `httptest.Server` verificando orden FIFO de procesamiento y rechazo silencioso de usuarios no autorizados.
 
 ## Criterios de aceptación
 
