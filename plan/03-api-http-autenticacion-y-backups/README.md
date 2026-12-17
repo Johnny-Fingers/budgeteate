@@ -1,6 +1,6 @@
 # Feature 03 — API HTTP, Autenticación y Backups
 
-- **Estado:** `[ ]` Pendiente
+- **Estado:** `[x]` Completada
 - **Dependencias:** [01 — Fundación y Base de Datos](../01-fundacion-y-base-de-datos/README.md), [02 — Dominio y Motor Financiero](../02-dominio-y-motor-financiero/README.md)
 
 ## Objetivo
@@ -9,10 +9,10 @@ Exponer la capa de servicios mediante una API REST limpia usando la biblioteca e
 
 ## Tareas
 
-- [ ] [01 — Servidor HTTP y autenticación por PIN](./tasks/01-servidor-http-y-auth-pin.md)
-- [ ] [02 — Endpoints de catálogo, ingresos y presupuesto](./tasks/02-endpoints-presupuesto-e-ingresos.md)
-- [ ] [03 — Endpoints de gastos y métricas](./tasks/03-endpoints-gastos-y-metricas.md)
-- [ ] [04 — Servicio de backup SQLite (VACUUM INTO) y endpoint de descarga](./tasks/04-servicio-backup-sqlite-y-endpoint.md)
+- [x] [01 — Servidor HTTP y autenticación por PIN](./tasks/01-servidor-http-y-auth-pin.md)
+- [x] [02 — Endpoints de catálogo, ingresos y presupuesto](./tasks/02-endpoints-presupuesto-e-ingresos.md)
+- [x] [03 — Endpoints de gastos y métricas](./tasks/03-endpoints-gastos-y-metricas.md)
+- [x] [04 — Servicio de backup SQLite (VACUUM INTO) y endpoint de descarga](./tasks/04-servicio-backup-sqlite-y-endpoint.md)
 
 ## Criterios de cierre de la feature
 

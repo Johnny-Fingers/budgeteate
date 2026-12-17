@@ -1,6 +1,6 @@
 # Tarea 04 — Servicio de backup SQLite (VACUUM INTO) y endpoint de descarga
 
-- **Estado:** `[ ]` Pendiente
+- **Estado:** `[x]` Completada
 - **Feature:** [03 — API HTTP, Autenticación y Backups](../README.md)
 - **Dependencias:** [Tarea 01](./01-servidor-http-y-auth-pin.md), [Feature 01 / Tarea 02](../../01-fundacion-y-base-de-datos/tasks/02-motor-sqlite-wal-y-migraciones.md)
 
@@ -20,9 +20,9 @@ Construir un servicio seguro de respaldo en caliente de SQLite (reutilizable por
 
 ## Subtareas
 
-- [ ] Implementar `BackupService.CreateSnapshot` usando `VACUUM INTO`.
-- [ ] Implementar handler `GET /api/backup/download`.
-- [ ] Escribir test que descarga el backup por HTTP, lo abre como una base SQLite nueva e independiente, ejecuta `PRAGMA integrity_check` y verifica que los datos cargados están presentes.
+- [x] Implementar `BackupService.CreateSnapshot` usando `VACUUM INTO`.
+- [x] Implementar handler `GET /api/backup/download`.
+- [x] Escribir test que descarga el backup por HTTP, lo abre como una base SQLite nueva e independiente, ejecuta `PRAGMA integrity_check` y verifica que los datos cargados están presentes.
 
 ## Criterios de aceptación
 

@@ -1,6 +1,6 @@
 # Tarea 02 — Endpoints de catálogo, ingresos y presupuesto
 
-- **Estado:** `[ ]` Pendiente
+- **Estado:** `[x]` Completada
 - **Feature:** [03 — API HTTP, Autenticación y Backups](../README.md)
 - **Dependencias:** [Tarea 01](./01-servidor-http-y-auth-pin.md), [Feature 02 / Tareas 01-03](../../02-dominio-y-motor-financiero/README.md)
 
@@ -29,10 +29,10 @@ Endpoints protegidos:
 
 ## Subtareas
 
-- [ ] Implementar handlers de catálogo (`internal/http/handlers_catalog.go`).
-- [ ] Implementar handlers de ingresos mensuales (`internal/http/handlers_incomes.go`).
-- [ ] Implementar handlers de presupuesto y clonación (`internal/http/handlers_budget.go`).
-- [ ] Escribir tests `httptest` de punta a punta cubriendo creación de área/ítem, carga de sueldo + ingreso extra, carga de presupuesto, marcado como pagado y clonación al mes siguiente.
+- [x] Implementar handlers de catálogo (`internal/http/handlers_catalog.go`).
+- [x] Implementar handlers de ingresos mensuales (`internal/http/handlers_incomes.go`).
+- [x] Implementar handlers de presupuesto y clonación (`internal/http/handlers_budget.go`).
+- [x] Escribir tests `httptest` de punta a punta cubriendo creación de área/ítem, carga de sueldo + ingreso extra, carga de presupuesto, marcado como pagado y clonación al mes siguiente.
 
 ## Criterios de aceptación
 

@@ -1,0 +1,139 @@
+package httpapi
+
+import (
+	"net/http"
+)
+
+func (s *Server) handleGetCatalog(w http.ResponseWriter, r *http.Request) {
+	includeInactive := r.URL.Query().Get("include_inactive") == "true"
+	areas, err := s.catalog.ListAreasWithItems(r.Context(), includeInactive)
+	if err != nil {
+		s.writeDomainError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"areas": areas})
+}
+
+func (s *Server) handleCreateArea(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Name      string `json:"name"`
+		SortOrder int    `json:"sort_order"`
+	}
+	if err := decodeJSON(w, r, &req); err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	area, err := s.catalog.CreateArea(r.Context(), req.Name, req.SortOrder)
+	if err != nil {
+		s.writeDomainError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, area)
+}
+
+func (s *Server) handleUpdateArea(w http.ResponseWriter, r *http.Request) {
+	id, err := parsePathInt64(r, "id")
+	if err != nil {
+		s.writeDomainError(w, err)
+		return
+	}
+
+	var req struct {
+		Name      string `json:"name"`
+		SortOrder int    `json:"sort_order"`
+		IsActive  *bool  `json:"is_active"`
+	}
+	if err := decodeJSON(w, r, &req); err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	isActive := true
+	if req.IsActive != nil {
+		isActive = *req.IsActive
+	}
+
+	area, err := s.catalog.UpdateArea(r.Context(), id, req.Name, req.SortOrder, isActive)
+	if err != nil {
+		s.writeDomainError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, area)
+}
+
+func (s *Server) handleArchiveArea(w http.ResponseWriter, r *http.Request) {
+	id, err := parsePathInt64(r, "id")
+	if err != nil {
+		s.writeDomainError(w, err)
+		return
+	}
+	if err := s.catalog.ArchiveArea(r.Context(), id); err != nil {
+		s.writeDomainError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"archived": true, "id": id})
+}
+
+func (s *Server) handleCreateItem(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		AreaID    int64  `json:"area_id"`
+		Name      string `json:"name"`
+		SortOrder int    `json:"sort_order"`
+	}
+	if err := decodeJSON(w, r, &req); err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	item, err := s.catalog.CreateItem(r.Context(), req.AreaID, req.Name, req.SortOrder)
+	if err != nil {
+		s.writeDomainError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, item)
+}
+
+func (s *Server) handleUpdateItem(w http.ResponseWriter, r *http.Request) {
+	id, err := parsePathInt64(r, "id")
+	if err != nil {
+		s.writeDomainError(w, err)
+		return
+	}
+
+	var req struct {
+		AreaID    int64  `json:"area_id"`
+		Name      string `json:"name"`
+		SortOrder int    `json:"sort_order"`
+		IsActive  *bool  `json:"is_active"`
+	}
+	if err := decodeJSON(w, r, &req); err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	isActive := true
+	if req.IsActive != nil {
+		isActive = *req.IsActive
+	}
+
+	item, err := s.catalog.UpdateItem(r.Context(), id, req.AreaID, req.Name, req.SortOrder, isActive)
+	if err != nil {
+		s.writeDomainError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, item)
+}
+
+func (s *Server) handleArchiveItem(w http.ResponseWriter, r *http.Request) {
+	id, err := parsePathInt64(r, "id")
+	if err != nil {
+		s.writeDomainError(w, err)
+		return
+	}
+	if err := s.catalog.ArchiveItem(r.Context(), id); err != nil {
+		s.writeDomainError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"archived": true, "id": id})
+}

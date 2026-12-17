@@ -1,6 +1,6 @@
 # Tarea 01 — Servidor HTTP y autenticación por PIN
 
-- **Estado:** `[ ]` Pendiente
+- **Estado:** `[x]` Completada
 - **Feature:** [03 — API HTTP, Autenticación y Backups](../README.md)
 - **Dependencias:** [Feature 01 / Tarea 01](../../01-fundacion-y-base-de-datos/tasks/01-inicializar-proyecto-go-y-config.md)
 
@@ -23,10 +23,10 @@ Montar el servidor HTTP estándar de Go (`net/http` con routing nativo de Go 1.2
 
 ## Subtareas
 
-- [ ] Implementar servidor `internal/http/server.go`, helpers JSON y mapeo de errores.
-- [ ] Implementar autenticación por PIN, firma HMAC de cookie y rate-limit básico.
-- [ ] Cablear el arranque y graceful shutdown del servidor HTTP en `cmd/budgeteate/main.go`.
-- [ ] Escribir tests `httptest` para login exitoso, PIN incorrecto, rate-limit, cookie inválida/expirada y acceso a ruta protegida.
+- [x] Implementar servidor `internal/http/server.go`, helpers JSON y mapeo de errores.
+- [x] Implementar autenticación por PIN, firma HMAC de cookie y rate-limit básico.
+- [x] Cablear el arranque y graceful shutdown del servidor HTTP en `cmd/budgeteate/main.go`.
+- [x] Escribir tests `httptest` para login exitoso, PIN incorrecto, rate-limit, cookie inválida/expirada y acceso a ruta protegida.
 
 ## Criterios de aceptación
 

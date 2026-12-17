@@ -1,6 +1,6 @@
 # Tarea 03 — Endpoints de gastos y métricas
 
-- **Estado:** `[ ]` Pendiente
+- **Estado:** `[x]` Completada
 - **Feature:** [03 — API HTTP, Autenticación y Backups](../README.md)
 - **Dependencias:** [Tarea 01](./01-servidor-http-y-auth-pin.md), [Feature 02 / Tareas 04-05](../../02-dominio-y-motor-financiero/README.md)
 
@@ -22,9 +22,9 @@ Endpoints protegidos:
 
 ## Subtareas
 
-- [ ] Implementar handlers de gastos (`internal/http/handlers_expenses.go`).
-- [ ] Implementar handlers de métricas (`internal/http/handlers_metrics.go`).
-- [ ] Escribir tests `httptest` validando filtros de gastos, carga multimoneda, respuesta de alertas, dashboard mensual y serie evolutiva.
+- [x] Implementar handlers de gastos (`internal/http/handlers_expenses.go`).
+- [x] Implementar handlers de métricas (`internal/http/handlers_metrics.go`).
+- [x] Escribir tests `httptest` validando filtros de gastos, carga multimoneda, respuesta de alertas, dashboard mensual y serie evolutiva.
 
 ## Criterios de aceptación
 
