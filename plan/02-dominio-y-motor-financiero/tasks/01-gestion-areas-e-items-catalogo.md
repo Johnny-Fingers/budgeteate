@@ -1,6 +1,6 @@
 # Tarea 01 — Gestión de áreas e ítems (catálogo)
 
-- **Estado:** `[ ]` Pendiente
+- **Estado:** `[x]` Completada
 - **Feature:** [02 — Dominio y Motor Financiero](../README.md)
 - **Dependencias:** [Feature 01 / Tarea 03](../../01-fundacion-y-base-de-datos/tasks/03-esquema-base-de-datos.md)
 
@@ -20,10 +20,10 @@ Construir el CRUD y consultas del catálogo jerárquico **Área → Ítems** (ej
 
 ## Subtareas
 
-- [ ] Definir entidades de catálogo y errores de dominio en `internal/domain`.
-- [ ] Implementar repositorio SQLite para `areas` e `items`.
-- [ ] Implementar servicio con validaciones y búsqueda flexible por nombre.
-- [ ] Escribir tests de integración sobre SQLite temporal (alta, duplicados, archivado, listado jerárquico).
+- [x] Definir entidades de catálogo y errores de dominio en `internal/domain`.
+- [x] Implementar repositorio SQLite para `areas` e `items`.
+- [x] Implementar servicio con validaciones y búsqueda flexible por nombre.
+- [x] Escribir tests de integración sobre SQLite temporal (alta, duplicados, archivado, listado jerárquico).
 
 ## Criterios de aceptación
 

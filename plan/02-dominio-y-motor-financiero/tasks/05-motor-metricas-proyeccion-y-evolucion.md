@@ -1,6 +1,6 @@
 # Tarea 05 — Motor de métricas, proyección de cierre y serie evolutiva
 
-- **Estado:** `[ ]` Pendiente
+- **Estado:** `[x]` Completada
 - **Feature:** [02 — Dominio y Motor Financiero](../README.md)
 - **Dependencias:** [Tarea 02](./02-ingresos-mensuales-sueldo-y-variables.md), [Tarea 03](./03-presupuesto-mensual-y-clonacion.md), [Tarea 04](./04-transacciones-gastos-y-multimoneda.md)
 
@@ -25,9 +25,9 @@ Implementar el motor único de métricas financieras reutilizado por la API web 
 
 ## Subtareas
 
-- [ ] Implementar consultas agregadas SQLite eficientes para dashboard mensual y serie evolutiva.
-- [ ] Implementar `MetricsService.GetMonthlyDashboard` y `MetricsService.GetEvolutionSeries`.
-- [ ] Escribir batería completa de tests verificando las reglas exactas:
+- [x] Implementar consultas agregadas SQLite eficientes para dashboard mensual y serie evolutiva.
+- [x] Implementar `MetricsService.GetMonthlyDashboard` y `MetricsService.GetEvolutionSeries`.
+- [x] Escribir batería completa de tests verificando las reglas exactas:
   - Ítem `ropa` presupuestado $20.000, gastado $10.000, `is_paid=false` → pendiente = $10.000.
   - Ítem `luz` presupuestado $40.000, gastado $35.000, `is_paid=true` → pendiente = $0.
   - Ítem `super` presupuestado $100.000, gastado $120.000, `is_paid=false` → pendiente = $0 (no negativo!), desvío = +$20.000.

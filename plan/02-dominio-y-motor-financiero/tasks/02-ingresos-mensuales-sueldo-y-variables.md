@@ -1,6 +1,6 @@
 # Tarea 02 — Ingresos mensuales: sueldo del mes e ingresos variables
 
-- **Estado:** `[ ]` Pendiente
+- **Estado:** `[x]` Completada
 - **Feature:** [02 — Dominio y Motor Financiero](../README.md)
 - **Dependencias:** [Feature 01 / Tarea 03](../../01-fundacion-y-base-de-datos/tasks/03-esquema-base-de-datos.md)
 
@@ -21,10 +21,10 @@ Implementar la gestión de ingresos por período mensual (`YYYY-MM`) siguiendo e
 
 ## Subtareas
 
-- [ ] Crear helpers `domain.Month` y `domain.Money` con tests unitarios.
-- [ ] Implementar repositorio SQLite para `monthly_periods` y `variable_incomes`.
-- [ ] Implementar `IncomeService` con validaciones (sueldo >= 0, ingreso variable > 0, coherencia de campos multimoneda).
-- [ ] Escribir tests cubriendo mes sin sueldo, actualización de sueldo, múltiples ingresos variables en moneda base y extranjera, y suma total.
+- [x] Crear helpers `domain.Month` y `domain.Money` con tests unitarios.
+- [x] Implementar repositorio SQLite para `monthly_periods` y `variable_incomes`.
+- [x] Implementar `IncomeService` con validaciones (sueldo >= 0, ingreso variable > 0, coherencia de campos multimoneda).
+- [x] Escribir tests cubriendo mes sin sueldo, actualización de sueldo, múltiples ingresos variables en moneda base y extranjera, y suma total.
 
 ## Criterios de aceptación
 

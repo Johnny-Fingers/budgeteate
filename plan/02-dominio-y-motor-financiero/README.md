@@ -1,6 +1,6 @@
 # Feature 02 — Dominio y Motor Financiero
 
-- **Estado:** `[ ]` Pendiente
+- **Estado:** `[x]` Completada
 - **Dependencias:** [01 — Fundación y Base de Datos](../01-fundacion-y-base-de-datos/README.md)
 
 ## Objetivo
@@ -9,11 +9,11 @@ Implementar toda la lógica de negocio financiera en `internal/domain`, `interna
 
 ## Tareas
 
-- [ ] [01 — Gestión de áreas e ítems (catálogo)](./tasks/01-gestion-areas-e-items-catalogo.md)
-- [ ] [02 — Ingresos mensuales: sueldo del mes e ingresos variables](./tasks/02-ingresos-mensuales-sueldo-y-variables.md)
-- [ ] [03 — Presupuesto mensual, flag pagado y clonación](./tasks/03-presupuesto-mensual-y-clonacion.md)
-- [ ] [04 — Transacciones de gastos, multimoneda y alertas de límite](./tasks/04-transacciones-gastos-y-multimoneda.md)
-- [ ] [05 — Motor de métricas, proyección de cierre y serie evolutiva](./tasks/05-motor-metricas-proyeccion-y-evolucion.md)
+- [x] [01 — Gestión de áreas e ítems (catálogo)](./tasks/01-gestion-areas-e-items-catalogo.md)
+- [x] [02 — Ingresos mensuales: sueldo del mes e ingresos variables](./tasks/02-ingresos-mensuales-sueldo-y-variables.md)
+- [x] [03 — Presupuesto mensual, flag pagado y clonación](./tasks/03-presupuesto-mensual-y-clonacion.md)
+- [x] [04 — Transacciones de gastos, multimoneda y alertas de límite](./tasks/04-transacciones-gastos-y-multimoneda.md)
+- [x] [05 — Motor de métricas, proyección de cierre y serie evolutiva](./tasks/05-motor-metricas-proyeccion-y-evolucion.md)
 
 ## Criterios de cierre de la feature
 

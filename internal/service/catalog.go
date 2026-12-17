@@ -1,0 +1,87 @@
+package service
+
+import (
+	"context"
+	"strings"
+
+	"github.com/Johnny-Fingers/budgeteate/internal/domain"
+	"github.com/Johnny-Fingers/budgeteate/internal/repository"
+)
+
+type CatalogService struct {
+	repo *repository.CatalogRepository
+}
+
+func NewCatalogService(repo *repository.CatalogRepository) *CatalogService {
+	return &CatalogService{repo: repo}
+}
+
+func (s *CatalogService) ListAreasWithItems(ctx context.Context, includeInactive bool) ([]domain.AreaWithItems, error) {
+	return s.repo.ListAreasWithItems(ctx, includeInactive)
+}
+
+func (s *CatalogService) CreateArea(ctx context.Context, name string, sortOrder int) (domain.Area, error) {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return domain.Area{}, domain.ValidationErrorf("area name is required")
+	}
+	return s.repo.CreateArea(ctx, name, sortOrder)
+}
+
+func (s *CatalogService) UpdateArea(ctx context.Context, id int64, name string, sortOrder int, isActive bool) (domain.Area, error) {
+	if id <= 0 {
+		return domain.Area{}, domain.ValidationErrorf("invalid area id")
+	}
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return domain.Area{}, domain.ValidationErrorf("area name is required")
+	}
+	return s.repo.UpdateArea(ctx, id, name, sortOrder, isActive)
+}
+
+func (s *CatalogService) ArchiveArea(ctx context.Context, id int64) error {
+	if id <= 0 {
+		return domain.ValidationErrorf("invalid area id")
+	}
+	return s.repo.SetAreaActive(ctx, id, false)
+}
+
+func (s *CatalogService) CreateItem(ctx context.Context, areaID int64, name string, sortOrder int) (domain.Item, error) {
+	if areaID <= 0 {
+		return domain.Item{}, domain.ValidationErrorf("area_id is required")
+	}
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return domain.Item{}, domain.ValidationErrorf("item name is required")
+	}
+	return s.repo.CreateItem(ctx, areaID, name, sortOrder)
+}
+
+func (s *CatalogService) GetItemByID(ctx context.Context, id int64) (domain.Item, error) {
+	if id <= 0 {
+		return domain.Item{}, domain.ValidationErrorf("invalid item id")
+	}
+	return s.repo.GetItemByID(ctx, id)
+}
+
+func (s *CatalogService) UpdateItem(ctx context.Context, id int64, areaID int64, name string, sortOrder int, isActive bool) (domain.Item, error) {
+	if id <= 0 || areaID <= 0 {
+		return domain.Item{}, domain.ValidationErrorf("valid item id and area_id are required")
+	}
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return domain.Item{}, domain.ValidationErrorf("item name is required")
+	}
+	return s.repo.UpdateItem(ctx, id, areaID, name, sortOrder, isActive)
+}
+
+func (s *CatalogService) ArchiveItem(ctx context.Context, id int64) error {
+	if id <= 0 {
+		return domain.ValidationErrorf("invalid item id")
+	}
+	return s.repo.SetItemActive(ctx, id, false)
+}
+
+func (s *CatalogService) FindItemsByName(ctx context.Context, query string) ([]domain.Item, error) {
+	return s.repo.FindItemsByName(ctx, query)
+}

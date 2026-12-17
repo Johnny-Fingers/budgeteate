@@ -1,0 +1,170 @@
+package repository
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+
+	"github.com/Johnny-Fingers/budgeteate/internal/domain"
+)
+
+type MonthlyItemRow struct {
+	AreaID        int64
+	AreaName      string
+	AreaSort      int
+	ItemID        int64
+	ItemName      string
+	ItemSort      int
+	ItemActive    bool
+	HasBudget     bool
+	BudgetedCents int64
+	IsPaid        bool
+	PaidAt        *string
+	SpentCents    int64
+}
+
+type MonthlyTotalsRow struct {
+	Month               domain.Month
+	BaseSalaryCents     int64
+	VariableIncomeCents int64
+	TotalSpentCents     int64
+}
+
+type MetricsRepository struct {
+	db *sql.DB
+}
+
+func NewMetricsRepository(db *sql.DB) *MetricsRepository {
+	return &MetricsRepository{db: db}
+}
+
+// GetMonthlyIncomeTotals returns base salary and variable income totals for a single month.
+func (r *MetricsRepository) GetMonthlyIncomeTotals(ctx context.Context, month domain.Month) (baseSalaryCents, variableIncomeCents int64, err error) {
+	err = r.db.QueryRowContext(ctx, `
+		SELECT
+			COALESCE((SELECT base_salary_cents FROM monthly_periods WHERE month = ?), 0),
+			COALESCE((SELECT SUM(amount_base_cents) FROM variable_incomes WHERE month = ?), 0)
+	`, string(month), string(month)).Scan(&baseSalaryCents, &variableIncomeCents)
+	if err != nil {
+		return 0, 0, fmt.Errorf("monthly income totals %s: %w", month, err)
+	}
+	return baseSalaryCents, variableIncomeCents, nil
+}
+
+// GetMonthlyItemBreakdown returns all items relevant to a given month:
+// every active item (in an active area) plus any archived item that has a budget entry or expense in that month.
+func (r *MetricsRepository) GetMonthlyItemBreakdown(ctx context.Context, month domain.Month) ([]MonthlyItemRow, error) {
+	rows, err := r.db.QueryContext(ctx, `
+		WITH spent_by_item AS (
+			SELECT item_id, SUM(amount_base_cents) AS spent_cents
+			FROM expenses
+			WHERE month = ?
+			GROUP BY item_id
+		)
+		SELECT
+			a.id, a.name, a.sort_order,
+			i.id, i.name, i.sort_order, i.is_active,
+			CASE WHEN be.id IS NOT NULL THEN 1 ELSE 0 END AS has_budget,
+			COALESCE(be.budgeted_cents, 0) AS budgeted_cents,
+			COALESCE(be.is_paid, 0) AS is_paid,
+			be.paid_at,
+			COALESCE(s.spent_cents, 0) AS spent_cents
+		FROM items i
+		JOIN areas a ON a.id = i.area_id
+		LEFT JOIN budget_entries be ON be.item_id = i.id AND be.month = ?
+		LEFT JOIN spent_by_item s ON s.item_id = i.id
+		WHERE (a.is_active = 1 AND i.is_active = 1)
+		   OR be.id IS NOT NULL
+		   OR s.spent_cents IS NOT NULL
+		ORDER BY a.sort_order ASC, a.name ASC, i.sort_order ASC, i.name ASC
+	`, string(month), string(month))
+	if err != nil {
+		return nil, fmt.Errorf("monthly item breakdown %s: %w", month, err)
+	}
+	defer rows.Close()
+
+	var out []MonthlyItemRow
+	for rows.Next() {
+		var row MonthlyItemRow
+		var active, hasBudget, isPaid int
+		var paidAt sql.NullString
+		if err := rows.Scan(
+			&row.AreaID, &row.AreaName, &row.AreaSort,
+			&row.ItemID, &row.ItemName, &row.ItemSort, &active,
+			&hasBudget, &row.BudgetedCents, &isPaid, &paidAt, &row.SpentCents,
+		); err != nil {
+			return nil, fmt.Errorf("scan monthly item breakdown: %w", err)
+		}
+		row.ItemActive = active == 1
+		row.HasBudget = hasBudget == 1
+		row.IsPaid = isPaid == 1
+		if paidAt.Valid {
+			v := paidAt.String
+			row.PaidAt = &v
+		}
+		out = append(out, row)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate monthly item breakdown: %w", err)
+	}
+	return out, nil
+}
+
+// GetRangeMonthlyTotals returns aggregated income and expense totals by month within [startMonth, endMonth].
+func (r *MetricsRepository) GetRangeMonthlyTotals(ctx context.Context, startMonth, endMonth domain.Month) (map[domain.Month]MonthlyTotalsRow, error) {
+	rows, err := r.db.QueryContext(ctx, `
+		WITH months_in_range AS (
+			SELECT month FROM monthly_periods WHERE month BETWEEN ? AND ?
+			UNION
+			SELECT DISTINCT month FROM variable_incomes WHERE month BETWEEN ? AND ?
+			UNION
+			SELECT DISTINCT month FROM expenses WHERE month BETWEEN ? AND ?
+		),
+		var_totals AS (
+			SELECT month, SUM(amount_base_cents) AS total_var
+			FROM variable_incomes
+			WHERE month BETWEEN ? AND ?
+			GROUP BY month
+		),
+		exp_totals AS (
+			SELECT month, SUM(amount_base_cents) AS total_exp
+			FROM expenses
+			WHERE month BETWEEN ? AND ?
+			GROUP BY month
+		)
+		SELECT
+			m.month,
+			COALESCE(mp.base_salary_cents, 0) AS base_salary_cents,
+			COALESCE(v.total_var, 0) AS variable_income_cents,
+			COALESCE(e.total_exp, 0) AS total_spent_cents
+		FROM months_in_range m
+		LEFT JOIN monthly_periods mp ON mp.month = m.month
+		LEFT JOIN var_totals v ON v.month = m.month
+		LEFT JOIN exp_totals e ON e.month = m.month
+	`,
+		string(startMonth), string(endMonth),
+		string(startMonth), string(endMonth),
+		string(startMonth), string(endMonth),
+		string(startMonth), string(endMonth),
+		string(startMonth), string(endMonth),
+	)
+	if err != nil {
+		return nil, fmt.Errorf("range monthly totals %s..%s: %w", startMonth, endMonth, err)
+	}
+	defer rows.Close()
+
+	result := make(map[domain.Month]MonthlyTotalsRow)
+	for rows.Next() {
+		var m string
+		var row MonthlyTotalsRow
+		if err := rows.Scan(&m, &row.BaseSalaryCents, &row.VariableIncomeCents, &row.TotalSpentCents); err != nil {
+			return nil, fmt.Errorf("scan range monthly totals: %w", err)
+		}
+		row.Month = domain.Month(m)
+		result[row.Month] = row
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate range monthly totals: %w", err)
+	}
+	return result, nil
+}

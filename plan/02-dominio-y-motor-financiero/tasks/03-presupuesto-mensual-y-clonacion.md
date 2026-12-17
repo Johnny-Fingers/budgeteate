@@ -1,6 +1,6 @@
 # Tarea 03 — Presupuesto mensual, flag pagado y clonación
 
-- **Estado:** `[ ]` Pendiente
+- **Estado:** `[x]` Completada
 - **Feature:** [02 — Dominio y Motor Financiero](../README.md)
 - **Dependencias:** [Tarea 01](./01-gestion-areas-e-items-catalogo.md), [Tarea 02](./02-ingresos-mensuales-sueldo-y-variables.md)
 
@@ -19,10 +19,10 @@ Permitir definir el presupuesto por ítem para cada mes (`YYYY-MM`), marcar o de
 
 ## Subtareas
 
-- [ ] Implementar repositorio SQLite para `budget_entries`.
-- [ ] Implementar `BudgetService` (`Upsert`, `SetItemPaid`, `Delete`, `CloneFromMonth`).
-- [ ] Validar montos no negativos y existencia del `item_id`.
-- [ ] Escribir tests de clonación (mes origen vacío, mes destino parcialmente cargado con `overwrite=false` y `overwrite=true`, verificación de reset de `is_paid`).
+- [x] Implementar repositorio SQLite para `budget_entries`.
+- [x] Implementar `BudgetService` (`Upsert`, `SetItemPaid`, `Delete`, `CloneFromMonth`).
+- [x] Validar montos no negativos y existencia del `item_id`.
+- [x] Escribir tests de clonación (mes origen vacío, mes destino parcialmente cargado con `overwrite=false` y `overwrite=true`, verificación de reset de `is_paid`).
 
 ## Criterios de aceptación
 

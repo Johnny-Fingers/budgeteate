@@ -1,6 +1,6 @@
 # Tarea 04 — Transacciones de gastos, multimoneda y alertas de límite
 
-- **Estado:** `[ ]` Pendiente
+- **Estado:** `[x]` Completada
 - **Feature:** [02 — Dominio y Motor Financiero](../README.md)
 - **Dependencias:** [Tarea 01](./01-gestion-areas-e-items-catalogo.md), [Tarea 03](./03-presupuesto-mensual-y-clonacion.md)
 
@@ -22,9 +22,9 @@ Implementar el CRUD de gastos con soporte de moneda base y moneda extranjera opc
 
 ## Subtareas
 
-- [ ] Implementar repositorio SQLite para `expenses` con filtros dinámicos seguros (queries parametrizadas).
-- [ ] Implementar `ExpenseService` con lógica de conversión multimoneda y cálculo de `ItemBudgetAlert`.
-- [ ] Escribir tests unitarios/integración para: gasto en moneda base, gasto en USD convertido a ARS, alertas `ok` / `warning_80` / `exceeded` / `no_budget`, edición de fecha entre meses y borrado.
+- [x] Implementar repositorio SQLite para `expenses` con filtros dinámicos seguros (queries parametrizadas).
+- [x] Implementar `ExpenseService` con lógica de conversión multimoneda y cálculo de `ItemBudgetAlert`.
+- [x] Escribir tests unitarios/integración para: gasto en moneda base, gasto en USD convertido a ARS, alertas `ok` / `warning_80` / `exceeded` / `no_budget`, edición de fecha entre meses y borrado.
 
 ## Criterios de aceptación
 
