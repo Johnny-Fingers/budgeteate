@@ -1,0 +1,28 @@
+# Entorno y secretos
+.env
+.env.local
+
+# Bases de datos SQLite y archivos WAL
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+data/
+logs/
+
+# Binarios y artefactos de compilación
+bin/
+dist/
+coverage.out
+
+# Frontend (Feature 06)
+web/node_modules/
+web/dist/
+
+# Editores / OS
+.DS_Store
+*.swp
+.idea/
+.vscode/

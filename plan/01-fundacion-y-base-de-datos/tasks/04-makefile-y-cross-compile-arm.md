@@ -1,6 +1,6 @@
 # Tarea 04 — Makefile y verificación de cross-compile ARM
 
-- **Estado:** `[ ]` Pendiente
+- **Estado:** `[x]` Completada
 - **Feature:** [01 — Fundación y Base de Datos](../README.md)
 - **Dependencias:** [Tarea 03](./03-esquema-base-de-datos.md)
 
@@ -20,9 +20,9 @@ Establecer un `Makefile` simple que unifique desarrollo, testing y compilación 
 
 ## Subtareas
 
-- [ ] Crear `Makefile` con los targets de desarrollo, test y cross-compile.
-- [ ] Ejecutar `make build-arm32` y `make build-arm64` para comprobar que `modernc.org/sqlite` y las dependencias actuales compilan sin CGO.
-- [ ] Documentar brevemente los targets en un `README.md` raíz mínimo del proyecto (o enlazar a `plan/README.md`).
+- [x] Crear `Makefile` con los targets de desarrollo, test y cross-compile.
+- [x] Ejecutar `make build-arm32` y `make build-arm64` para comprobar que `modernc.org/sqlite` y las dependencias actuales compilan sin CGO.
+- [x] Documentar brevemente los targets en un `README.md` raíz mínimo del proyecto (o enlazar a `plan/README.md`).
 
 ## Criterios de aceptación
 

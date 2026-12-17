@@ -53,7 +53,7 @@ Convención de estados:
 
 | # | Feature | Estado | Tareas | Dependencias |
 |---|---|---:|---:|---|
-| 01 | [Fundación y Base de Datos](./01-fundacion-y-base-de-datos/README.md) | `[ ]` | 0 / 4 | — |
+| 01 | [Fundación y Base de Datos](./01-fundacion-y-base-de-datos/README.md) | `[x]` | 4 / 4 | — |
 | 02 | [Dominio y Motor Financiero](./02-dominio-y-motor-financiero/README.md) | `[ ]` | 0 / 5 | 01 |
 | 03 | [API HTTP, Autenticación y Backups](./03-api-http-autenticacion-y-backups/README.md) | `[ ]` | 0 / 4 | 01, 02 |
 | 04 | [Motor de IA Agnóstico y Agente](./04-motor-ia-agnostico-y-agente/README.md) | `[ ]` | 0 / 5 | 01, 02 |
@@ -61,7 +61,7 @@ Convención de estados:
 | 06 | [Interfaz Web React Embebida](./06-interfaz-web-react-embebida/README.md) | `[ ]` | 0 / 5 | 03 |
 | 07 | [Despliegue J7 Prime y Operación](./07-despliegue-j7-prime-y-operacion/README.md) | `[ ]` | 0 / 3 | 05, 06 |
 
-**Total:** 0 / 30 tareas completadas.
+**Total:** 4 / 30 tareas completadas.
 
 ---
 

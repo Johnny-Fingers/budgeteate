@@ -1,6 +1,6 @@
 # Tarea 02 — Motor SQLite WAL y sistema de migraciones
 
-- **Estado:** `[ ]` Pendiente
+- **Estado:** `[x]` Completada
 - **Feature:** [01 — Fundación y Base de Datos](../README.md)
 - **Dependencias:** [Tarea 01](./01-inicializar-proyecto-go-y-config.md)
 
@@ -25,10 +25,10 @@ Configurar la conexión SQLite pure-Go (`modernc.org/sqlite`) optimizada para el
 
 ## Subtareas
 
-- [ ] Agregar dependencia `modernc.org/sqlite`.
-- [ ] Implementar `internal/db.Open(path)` con creación de carpeta, pragmas WAL/FK y pool configurado.
-- [ ] Implementar `internal/db.Migrate(ctx, db)` con `go:embed` y registro en `schema_migrations`.
-- [ ] Escribir tests con base temporal (`t.TempDir()`) verificando idempotencia (correr `Migrate` dos veces no falla ni duplica versiones) y que `foreign_keys` y `journal_mode=wal` están activos.
+- [x] Agregar dependencia `modernc.org/sqlite`.
+- [x] Implementar `internal/db.Open(path)` con creación de carpeta, pragmas WAL/FK y pool configurado.
+- [x] Implementar `internal/db.Migrate(ctx, db)` con `go:embed` y registro en `schema_migrations`.
+- [x] Escribir tests con base temporal (`t.TempDir()`) verificando idempotencia (correr `Migrate` dos veces no falla ni duplica versiones) y que `foreign_keys` y `journal_mode=wal` están activos.
 
 ## Criterios de aceptación
 

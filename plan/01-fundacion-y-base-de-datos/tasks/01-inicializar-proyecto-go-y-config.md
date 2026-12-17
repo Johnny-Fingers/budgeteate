@@ -1,6 +1,6 @@
 # Tarea 01 — Inicializar proyecto Go y configuración
 
-- **Estado:** `[ ]` Pendiente
+- **Estado:** `[x]` Completada
 - **Feature:** [01 — Fundación y Base de Datos](../README.md)
 - **Dependencias:** Ninguna
 
@@ -22,11 +22,11 @@ Crear el módulo Go, la estructura base de paquetes bajo `cmd/` e `internal/`, y
 
 ## Subtareas
 
-- [ ] Inicializar `go.mod` y `.gitignore`.
-- [ ] Implementar `internal/config` con carga de `.env` opcional y validación de campos obligatorios.
-- [ ] Crear `.env.example` documentado.
-- [ ] Crear `cmd/budgeteate/main.go` con `slog` y graceful shutdown base.
-- [ ] Escribir tests unitarios para `internal/config` (valores por defecto, errores por variables faltantes o inválidas).
+- [x] Inicializar `go.mod` y `.gitignore`.
+- [x] Implementar `internal/config` con carga de `.env` opcional y validación de campos obligatorios.
+- [x] Crear `.env.example` documentado.
+- [x] Crear `cmd/budgeteate/main.go` con `slog` y graceful shutdown base.
+- [x] Escribir tests unitarios para `internal/config` (valores por defecto, errores por variables faltantes o inválidas).
 
 ## Criterios de aceptación
 

@@ -1,6 +1,6 @@
 # Tarea 03 — Esquema inicial de base de datos
 
-- **Estado:** `[ ]` Pendiente
+- **Estado:** `[x]` Completada
 - **Feature:** [01 — Fundación y Base de Datos](../README.md)
 - **Dependencias:** [Tarea 02](./02-motor-sqlite-wal-y-migraciones.md)
 
@@ -31,9 +31,9 @@ Tablas a definir:
 
 ## Subtareas
 
-- [ ] Crear `internal/db/migrations/0001_initial_schema.sql`.
-- [ ] Agregar checks de integridad (montos válidos, formato `YYYY-MM`, valores válidos de `source` y `status`).
-- [ ] Escribir test de esquema verificando creación de todas las tablas, FKs activas (ej. insertar gasto con `item_id` inexistente falla) y unicidad de `(month, item_id)` en `budget_entries`.
+- [x] Crear `internal/db/migrations/0001_initial_schema.sql`.
+- [x] Agregar checks de integridad (montos válidos, formato `YYYY-MM`, valores válidos de `source` y `status`).
+- [x] Escribir test de esquema verificando creación de todas las tablas, FKs activas (ej. insertar gasto con `item_id` inexistente falla) y unicidad de `(month, item_id)` en `budget_entries`.
 
 ## Criterios de aceptación
 
