@@ -12,6 +12,7 @@ type MonthlyItemRow struct {
 	AreaID        int64
 	AreaName      string
 	AreaSort      int
+	HasItem       bool
 	ItemID        int64
 	ItemName      string
 	ItemSort      int
@@ -51,8 +52,8 @@ func (r *MetricsRepository) GetMonthlyIncomeTotals(ctx context.Context, month do
 	return baseSalaryCents, variableIncomeCents, nil
 }
 
-// GetMonthlyItemBreakdown returns all items relevant to a given month:
-// every active item (in an active area) plus any archived item that has a budget entry or expense in that month.
+// GetMonthlyItemBreakdown returns all active areas (even when they have zero items yet)
+// along with every active item plus any archived item that has a budget entry or expense in that month.
 func (r *MetricsRepository) GetMonthlyItemBreakdown(ctx context.Context, month domain.Month) ([]MonthlyItemRow, error) {
 	rows, err := r.db.QueryContext(ctx, `
 		WITH spent_by_item AS (
@@ -60,23 +61,35 @@ func (r *MetricsRepository) GetMonthlyItemBreakdown(ctx context.Context, month d
 			FROM expenses
 			WHERE month = ?
 			GROUP BY item_id
+		),
+		relevant_items AS (
+			SELECT
+				i.area_id,
+				i.id AS item_id,
+				i.name AS item_name,
+				i.sort_order AS item_sort,
+				i.is_active AS item_active,
+				CASE WHEN be.id IS NOT NULL THEN 1 ELSE 0 END AS has_budget,
+				COALESCE(be.budgeted_cents, 0) AS budgeted_cents,
+				COALESCE(be.is_paid, 0) AS is_paid,
+				be.paid_at,
+				COALESCE(s.spent_cents, 0) AS spent_cents
+			FROM items i
+			JOIN areas a ON a.id = i.area_id
+			LEFT JOIN budget_entries be ON be.item_id = i.id AND be.month = ?
+			LEFT JOIN spent_by_item s ON s.item_id = i.id
+			WHERE (a.is_active = 1 AND i.is_active = 1)
+			   OR be.id IS NOT NULL
+			   OR s.spent_cents IS NOT NULL
 		)
 		SELECT
 			a.id, a.name, a.sort_order,
-			i.id, i.name, i.sort_order, i.is_active,
-			CASE WHEN be.id IS NOT NULL THEN 1 ELSE 0 END AS has_budget,
-			COALESCE(be.budgeted_cents, 0) AS budgeted_cents,
-			COALESCE(be.is_paid, 0) AS is_paid,
-			be.paid_at,
-			COALESCE(s.spent_cents, 0) AS spent_cents
-		FROM items i
-		JOIN areas a ON a.id = i.area_id
-		LEFT JOIN budget_entries be ON be.item_id = i.id AND be.month = ?
-		LEFT JOIN spent_by_item s ON s.item_id = i.id
-		WHERE (a.is_active = 1 AND i.is_active = 1)
-		   OR be.id IS NOT NULL
-		   OR s.spent_cents IS NOT NULL
-		ORDER BY a.sort_order ASC, a.name ASC, i.sort_order ASC, i.name ASC
+			ri.item_id, ri.item_name, ri.item_sort, ri.item_active,
+			ri.has_budget, ri.budgeted_cents, ri.is_paid, ri.paid_at, ri.spent_cents
+		FROM areas a
+		LEFT JOIN relevant_items ri ON ri.area_id = a.id
+		WHERE a.is_active = 1 OR ri.item_id IS NOT NULL
+		ORDER BY a.sort_order ASC, a.name ASC, ri.item_sort ASC, ri.item_name ASC
 	`, string(month), string(month))
 	if err != nil {
 		return nil, fmt.Errorf("monthly item breakdown %s: %w", month, err)
@@ -86,21 +99,29 @@ func (r *MetricsRepository) GetMonthlyItemBreakdown(ctx context.Context, month d
 	var out []MonthlyItemRow
 	for rows.Next() {
 		var row MonthlyItemRow
-		var active, hasBudget, isPaid int
-		var paidAt sql.NullString
+		var itemID, itemSort, itemActive, hasBudget, budgetedCents, isPaid, spentCents sql.NullInt64
+		var itemName, paidAt sql.NullString
 		if err := rows.Scan(
 			&row.AreaID, &row.AreaName, &row.AreaSort,
-			&row.ItemID, &row.ItemName, &row.ItemSort, &active,
-			&hasBudget, &row.BudgetedCents, &isPaid, &paidAt, &row.SpentCents,
+			&itemID, &itemName, &itemSort, &itemActive,
+			&hasBudget, &budgetedCents, &isPaid, &paidAt, &spentCents,
 		); err != nil {
 			return nil, fmt.Errorf("scan monthly item breakdown: %w", err)
 		}
-		row.ItemActive = active == 1
-		row.HasBudget = hasBudget == 1
-		row.IsPaid = isPaid == 1
-		if paidAt.Valid {
-			v := paidAt.String
-			row.PaidAt = &v
+		if itemID.Valid {
+			row.HasItem = true
+			row.ItemID = itemID.Int64
+			row.ItemName = itemName.String
+			row.ItemSort = int(itemSort.Int64)
+			row.ItemActive = itemActive.Int64 == 1
+			row.HasBudget = hasBudget.Int64 == 1
+			row.BudgetedCents = budgetedCents.Int64
+			row.IsPaid = isPaid.Int64 == 1
+			row.SpentCents = spentCents.Int64
+			if paidAt.Valid {
+				v := paidAt.String
+				row.PaidAt = &v
+			}
 		}
 		out = append(out, row)
 	}

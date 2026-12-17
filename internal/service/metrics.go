@@ -57,6 +57,21 @@ func (s *MetricsService) GetMonthlyDashboard(ctx context.Context, rawMonth strin
 	areaIdx := make(map[int64]int)
 
 	for _, r := range rows {
+		idx, exists := areaIdx[r.AreaID]
+		if !exists {
+			idx = len(dash.Areas)
+			areaIdx[r.AreaID] = idx
+			dash.Areas = append(dash.Areas, domain.AreaMetric{
+				AreaID:   r.AreaID,
+				AreaName: r.AreaName,
+				Items:    []domain.ItemMetric{},
+			})
+		}
+
+		if !r.HasItem {
+			continue
+		}
+
 		var pending int64
 		if r.HasBudget && !r.IsPaid && r.BudgetedCents > r.SpentCents {
 			pending = r.BudgetedCents - r.SpentCents
@@ -80,17 +95,6 @@ func (s *MetricsService) GetMonthlyDashboard(ctx context.Context, rawMonth strin
 			PercentUsed:   pct,
 			IsPaid:        r.IsPaid,
 			PaidAt:        r.PaidAt,
-		}
-
-		idx, exists := areaIdx[r.AreaID]
-		if !exists {
-			idx = len(dash.Areas)
-			areaIdx[r.AreaID] = idx
-			dash.Areas = append(dash.Areas, domain.AreaMetric{
-				AreaID:   r.AreaID,
-				AreaName: r.AreaName,
-				Items:    []domain.ItemMetric{},
-			})
 		}
 
 		area := &dash.Areas[idx]

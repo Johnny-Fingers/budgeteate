@@ -1,6 +1,6 @@
 # Tarea 04 — Vista de presupuesto mensual, ingresos y catálogo
 
-- **Estado:** `[ ]` Pendiente
+- **Estado:** `[x]` Completada
 - **Feature:** [06 — Interfaz Web React Embebida](../README.md)
 - **Dependencias:** [Tarea 02](./02-pantalla-login-pin-y-layout-responsivo.md), [Feature 03 / Tarea 02](../../03-api-http-autenticacion-y-backups/tasks/02-endpoints-presupuesto-e-ingresos.md)
 
@@ -28,10 +28,10 @@ Construir la vista de **Presupuesto e Ingresos** del mes donde el usuario define
 
 ## Subtareas
 
-- [ ] Implementar bloque de Ingresos del mes (sueldo + ingresos variables + total).
-- [ ] Implementar tabla/tarjetas jerárquicas de Presupuesto por Área → Ítems con edición inline de monto presupuestado y toggle `Pagado`.
-- [ ] Implementar acción "Clonar mes anterior".
-- [ ] Implementar alta/edición/archivo de Áreas e Ítems.
+- [x] Implementar bloque de Ingresos del mes (sueldo + ingresos variables + total).
+- [x] Implementar tabla/tarjetas jerárquicas de Presupuesto por Área → Ítems con edición inline de monto presupuestado y toggle `Pagado`.
+- [x] Implementar acción "Clonar mes anterior".
+- [x] Implementar alta/edición/archivo de Áreas e Ítems.
 
 ## Criterios de aceptación
 

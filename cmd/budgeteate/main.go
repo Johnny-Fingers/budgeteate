@@ -22,6 +22,7 @@ import (
 	"github.com/Johnny-Fingers/budgeteate/internal/repository"
 	"github.com/Johnny-Fingers/budgeteate/internal/service"
 	"github.com/Johnny-Fingers/budgeteate/internal/telegram"
+	"github.com/Johnny-Fingers/budgeteate/internal/webui"
 )
 
 func main() {
@@ -78,17 +79,18 @@ func main() {
 	metricsSvc := service.NewMetricsService(metricsRepo, cfg.Finance.BaseCurrency)
 	backupSvc := service.NewBackupService(conn, cfg.Finance.Location)
 
-	// HTTP API server
+	// HTTP API server + embedded React SPA
 	apiServer := httpapi.NewServer(httpapi.ServerDeps{
-		Config:   cfg,
-		DB:       conn,
-		Catalog:  catalogSvc,
-		Income:   incomeSvc,
-		Budget:   budgetSvc,
-		Expenses: expenseSvc,
-		Metrics:  metricsSvc,
-		Backup:   backupSvc,
-		Logger:   logger,
+		Config:        cfg,
+		DB:            conn,
+		Catalog:       catalogSvc,
+		Income:        incomeSvc,
+		Budget:        budgetSvc,
+		Expenses:      expenseSvc,
+		Metrics:       metricsSvc,
+		Backup:        backupSvc,
+		StaticHandler: webui.Handler(),
+		Logger:        logger,
 	})
 
 	httpSrv := &http.Server{

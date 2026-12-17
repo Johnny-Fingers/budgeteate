@@ -414,3 +414,28 @@ func TestMetricsDashboardAndEvolution(t *testing.T) {
 		t.Errorf("unexpected point 3: %+v", series[3])
 	}
 }
+
+func TestMonthlyDashboardIncludesEmptyActiveAreas(t *testing.T) {
+	ctx := context.Background()
+	env := newTestEnv(t)
+
+	a1, err := env.catalog.CreateArea(ctx, "Vivienda", 1)
+	if err != nil {
+		t.Fatalf("CreateArea Vivienda: %v", err)
+	}
+	a2, err := env.catalog.CreateArea(ctx, "Alimentación", 2)
+	if err != nil {
+		t.Fatalf("CreateArea Alimentación: %v", err)
+	}
+
+	dash, err := env.metrics.GetMonthlyDashboard(ctx, "2026-12")
+	if err != nil {
+		t.Fatalf("GetMonthlyDashboard: %v", err)
+	}
+	if len(dash.Areas) != 2 {
+		t.Fatalf("expected 2 empty active areas in dashboard, got %d: %+v", len(dash.Areas), dash.Areas)
+	}
+	if dash.Areas[0].AreaID != a1.ID || len(dash.Areas[0].Items) != 0 || dash.Areas[1].AreaID != a2.ID || len(dash.Areas[1].Items) != 0 {
+		t.Fatalf("unexpected empty areas payload: %+v", dash.Areas)
+	}
+}

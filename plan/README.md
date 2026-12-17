@@ -58,10 +58,10 @@ Convención de estados:
 | 03 | [API HTTP, Autenticación y Backups](./03-api-http-autenticacion-y-backups/README.md) | `[x]` | 4 / 4 | 01, 02 |
 | 04 | [Motor de IA Agnóstico y Agente](./04-motor-ia-agnostico-y-agente/README.md) | `[x]` | 5 / 5 | 01, 02 |
 | 05 | [Bot de Telegram FIFO](./05-bot-telegram-fifo/README.md) | `[x]` | 4 / 4 | 03 (backup), 04 |
-| 06 | [Interfaz Web React Embebida](./06-interfaz-web-react-embebida/README.md) | `[ ]` | 0 / 5 | 03 |
+| 06 | [Interfaz Web React Embebida](./06-interfaz-web-react-embebida/README.md) | `[x]` | 5 / 5 | 03 |
 | 07 | [Despliegue J7 Prime y Operación](./07-despliegue-j7-prime-y-operacion/README.md) | `[ ]` | 0 / 3 | 05, 06 |
 
-**Total:** 22 / 30 tareas completadas.
+**Total:** 27 / 30 tareas completadas.
 
 ---
 

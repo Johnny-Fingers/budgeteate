@@ -1,6 +1,6 @@
 # Tarea 05 — Vista de movimientos (CRUD), multimoneda y backup
 
-- **Estado:** `[ ]` Pendiente
+- **Estado:** `[x]` Completada
 - **Feature:** [06 — Interfaz Web React Embebida](../README.md)
 - **Dependencias:** [Tarea 02](./02-pantalla-login-pin-y-layout-responsivo.md), [Feature 03 / Tareas 03-04](../../03-api-http-autenticacion-y-backups/README.md)
 
@@ -23,10 +23,10 @@ Implementar la vista de **Movimientos (Gastos)** con filtros y CRUD manual compl
 
 ## Subtareas
 
-- [ ] Implementar listado de gastos con filtros por área, ítem y búsqueda.
-- [ ] Implementar formulario/modal de creación y edición de gastos con soporte multimoneda opcional y confirmación de borrado.
-- [ ] Implementar sección de Ajustes con descarga de backup SQLite e info básica del estado del servidor.
-- [ ] Verificar flujo completo de build final (`npm run build` + `go build`) y navegación sin errores en consola.
+- [x] Implementar listado de gastos con filtros por área, ítem y búsqueda.
+- [x] Implementar formulario/modal de creación y edición de gastos con soporte multimoneda opcional y confirmación de borrado.
+- [x] Implementar sección de Ajustes con descarga de backup SQLite e info básica del estado del servidor.
+- [x] Verificar flujo completo de build final (`npm run build` + `go build`) y navegación sin errores en consola.
 
 ## Criterios de aceptación
 

@@ -1,6 +1,6 @@
 # Tarea 01 — Setup Vite + React + Tailwind y empaquetado con go:embed
 
-- **Estado:** `[ ]` Pendiente
+- **Estado:** `[x]` Completada
 - **Feature:** [06 — Interfaz Web React Embebida](../README.md)
 - **Dependencias:** [Feature 03 / Tarea 01](../../03-api-http-autenticacion-y-backups/tasks/01-servidor-http-y-auth-pin.md)
 
@@ -19,10 +19,10 @@ Inicializar el frontend en `web/` con Vite + React + TypeScript + Tailwind CSS, 
 
 ## Subtareas
 
-- [ ] Inicializar `web/` con Vite, React, TypeScript y Tailwind CSS.
-- [ ] Configurar proxy `/api` en `vite.config.ts` y cliente HTTP tipado en `web/src/api/`.
-- [ ] Implementar servicio de SPA embebida con `go:embed` en el servidor Go.
-- [ ] Actualizar `Makefile` para compilar frontend y backend juntos.
+- [x] Inicializar `web/` con Vite, React, TypeScript y Tailwind CSS.
+- [x] Configurar proxy `/api` en `vite.config.ts` y cliente HTTP tipado en `web/src/api/`.
+- [x] Implementar servicio de SPA embebida con `go:embed` en el servidor Go.
+- [x] Actualizar `Makefile` para compilar frontend y backend juntos.
 
 ## Criterios de aceptación
 

@@ -13,13 +13,14 @@ data/
 logs/
 
 # Binarios y artefactos de compilación
-bin/
-dist/
+/bin/
+/dist/
 coverage.out
 
-# Frontend (Feature 06)
+# Frontend (Feature 06): el build de Vite se embebe en internal/webui/dist
 web/node_modules/
-web/dist/
+internal/webui/dist/*
+!internal/webui/dist/.gitkeep
 
 # Editores / OS
 .DS_Store

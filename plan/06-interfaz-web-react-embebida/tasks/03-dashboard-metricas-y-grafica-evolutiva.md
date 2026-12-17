@@ -1,6 +1,6 @@
 # Tarea 03 — Dashboard mensual de métricas y gráfica evolutiva
 
-- **Estado:** `[ ]` Pendiente
+- **Estado:** `[x]` Completada
 - **Feature:** [06 — Interfaz Web React Embebida](../README.md)
 - **Dependencias:** [Tarea 02](./02-pantalla-login-pin-y-layout-responsivo.md), [Feature 03 / Tarea 03](../../03-api-http-autenticacion-y-backups/tasks/03-endpoints-gastos-y-metricas.md)
 
@@ -25,10 +25,10 @@ Construir la pantalla principal (**Resumen**) mostrando de un vistazo todas las 
 
 ## Subtareas
 
-- [ ] Implementar tarjetas KPI conectadas a `GET /api/metrics/monthly`.
-- [ ] Implementar gráfica evolutiva de ingresos y gastos conectada a `GET /api/metrics/evolution`.
-- [ ] Implementar bloque de progreso por área con indicadores de desvío y enlace rápido al detalle del presupuesto.
-- [ ] Manejar estados vacíos elegantes (mes nuevo sin datos aún, ofreciendo ir a cargar presupuesto o clonar mes anterior).
+- [x] Implementar tarjetas KPI conectadas a `GET /api/metrics/monthly`.
+- [x] Implementar gráfica evolutiva de ingresos y gastos conectada a `GET /api/metrics/evolution`.
+- [x] Implementar bloque de progreso por área con indicadores de desvío y enlace rápido al detalle del presupuesto.
+- [x] Manejar estados vacíos elegantes (mes nuevo sin datos aún, ofreciendo ir a cargar presupuesto o clonar mes anterior).
 
 ## Criterios de aceptación
 

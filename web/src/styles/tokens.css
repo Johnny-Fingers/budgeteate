@@ -1,0 +1,40 @@
+/*
+ * Budgeteate design tokens — single source of truth.
+ * See docs/design-system.md. Components must use these (through the Tailwind
+ * theme in index.css) instead of hardcoded hex values.
+ */
+:root {
+  /* Surfaces */
+  --bg-canvas: #ffffff;
+  --bg-subtle: #f8f9fd;
+  --bg-pill: #f0f3fa;
+
+  /* Lines */
+  --border-hairline: #e0e3eb;
+  --border-subtle: #ebecef;
+
+  /* Text */
+  --text-primary: #131722;
+  --text-secondary: #6a6d78;
+  --text-muted: #9598a1;
+
+  /* Interactive */
+  --accent-primary: #2962ff;
+  --accent-primary-hover: #1e53e5;
+  --cta-dark: #131722;
+  --cta-dark-hover: #2a2e39;
+
+  /* Semantic finance colors */
+  --positive: #089981;
+  --positive-bg: #e6f5f2;
+  --negative: #f23645;
+  --negative-bg: #feebed;
+  --warning: #e68a00;
+  --warning-bg: #fef6e6;
+
+  /* Elevation (floating layers only) */
+  --shadow-floating: 0 8px 24px rgba(19, 23, 34, 0.08);
+
+  /* Motion: calm, short, decelerating */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}

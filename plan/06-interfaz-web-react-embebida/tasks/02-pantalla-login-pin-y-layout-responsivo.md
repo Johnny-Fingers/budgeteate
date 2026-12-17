@@ -1,6 +1,6 @@
 # Tarea 02 — Pantalla de login por PIN y layout responsivo
 
-- **Estado:** `[ ]` Pendiente
+- **Estado:** `[x]` Completada
 - **Feature:** [06 — Interfaz Web React Embebida](../README.md)
 - **Dependencias:** [Tarea 01](./01-setup-vite-react-tailwind-y-go-embed.md)
 
@@ -22,10 +22,10 @@ Implementar el flujo de autenticación por PIN y el shell principal responsivo d
 
 ## Subtareas
 
-- [ ] Implementar contexto de autenticación y pantalla de login por PIN.
-- [ ] Implementar layout responsivo (sidebar escritorio + bottom nav móvil) y rutas de las 4 vistas.
-- [ ] Implementar selector global de mes con navegación rápida.
-- [ ] Verificar visualmente en viewport escritorio y móvil (375px).
+- [x] Implementar contexto de autenticación y pantalla de login por PIN.
+- [x] Implementar layout responsivo (sidebar escritorio + bottom nav móvil) y rutas de las 4 vistas.
+- [x] Implementar selector global de mes con navegación rápida.
+- [x] Verificar visualmente en viewport escritorio y móvil (375px).
 
 ## Criterios de aceptación
 
