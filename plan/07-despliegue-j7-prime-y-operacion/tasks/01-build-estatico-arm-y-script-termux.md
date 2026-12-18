@@ -1,6 +1,6 @@
 # Tarea 01 — Build estático ARM y scripts de despliegue para Termux
 
-- **Estado:** `[ ]` Pendiente
+- **Estado:** `[x]` Completada
 - **Feature:** [07 — Despliegue J7 Prime y Operación](../README.md)
 - **Dependencias:** [Feature 05 completada](../../05-bot-telegram-fifo/README.md), [Feature 06 completada](../../06-interfaz-web-react-embebida/README.md)
 
@@ -23,9 +23,9 @@ Automatizar el empaquetado completo (frontend React embebido + binario Go estát
 
 ## Subtareas
 
-- [ ] Crear `scripts/build-release.sh` y target `make release` en `Makefile`.
-- [ ] Crear `scripts/start-termux.sh` listo para Termux.
-- [ ] Verificar que los binarios ARMv7 y ARM64 incluyen correctamente los assets de `web/dist` embebidos.
+- [x] Crear `scripts/build-release.sh` y target `make release` en `Makefile`.
+- [x] Crear `scripts/start-termux.sh` listo para Termux.
+- [x] Verificar que los binarios ARMv7 y ARM64 incluyen correctamente los assets de `web/dist` embebidos.
 
 ## Criterios de aceptación
 

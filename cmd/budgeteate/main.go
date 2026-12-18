@@ -12,6 +12,7 @@ import (
 	"sync"
 	"syscall"
 	"time"
+	_ "time/tzdata"
 
 	"github.com/Johnny-Fingers/budgeteate/internal/ai"
 	"github.com/Johnny-Fingers/budgeteate/internal/ai/agent"
@@ -19,6 +20,7 @@ import (
 	"github.com/Johnny-Fingers/budgeteate/internal/config"
 	"github.com/Johnny-Fingers/budgeteate/internal/db"
 	"github.com/Johnny-Fingers/budgeteate/internal/httpapi"
+	"github.com/Johnny-Fingers/budgeteate/internal/netfix"
 	"github.com/Johnny-Fingers/budgeteate/internal/repository"
 	"github.com/Johnny-Fingers/budgeteate/internal/service"
 	"github.com/Johnny-Fingers/budgeteate/internal/telegram"
@@ -39,6 +41,9 @@ func main() {
 		Level: cfg.Server.LogLevel,
 	}))
 	slog.SetDefault(logger)
+
+	// Enable pure-Go DNS fallback on non-rooted Android/Termux (no /etc/resolv.conf).
+	netfix.ConfigureAndroidDNS(logger)
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()

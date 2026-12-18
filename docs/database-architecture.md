@@ -1,6 +1,6 @@
 # Arquitectura de la Base de Datos — Budgeteate
 
-Motor: **SQLite 3** vía driver pure-Go (`modernc.org/sqlite`, sin CGO).
+Motor: **SQLite 3** vía driver pure-Go (`github.com/ncruces/go-sqlite3`, sin CGO y compatible con seccomp de Android 8.1).
 Migración inicial: [`internal/db/migrations/0001_initial_schema.sql`](../internal/db/migrations/0001_initial_schema.sql).
 
 ---

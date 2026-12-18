@@ -7,10 +7,10 @@ import (
 	"os"
 	"path/filepath"
 
-	_ "modernc.org/sqlite"
+	_ "github.com/ncruces/go-sqlite3/driver"
 )
 
-// Open initializes a SQLite database connection using pure-Go modernc.org/sqlite,
+// Open initializes a SQLite database connection using pure-Go ncruces/go-sqlite3,
 // creates parent directories if needed, enables WAL + foreign keys, and serializes
 // connections to prevent SQLITE_BUSY contention between HTTP and Telegram workers.
 func Open(ctx context.Context, path string) (*sql.DB, error) {
@@ -27,7 +27,7 @@ func Open(ctx context.Context, path string) (*sql.DB, error) {
 		}
 	}
 
-	db, err := sql.Open("sqlite", path)
+	db, err := sql.Open("sqlite3", path)
 	if err != nil {
 		return nil, fmt.Errorf("open sqlite %q: %w", path, err)
 	}

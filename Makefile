@@ -4,7 +4,7 @@ APP_NAME := budgeteate
 CMD_PKG := ./cmd/budgeteate
 LDFLAGS := -s -w
 
-.PHONY: help run test build-web dev-web build-local build-arm32 build-arm64 build-all clean
+.PHONY: help run test build-web dev-web build-local build-arm32 build-arm64 build-all release clean
 
 help: ## Muestra los comandos disponibles
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -35,5 +35,8 @@ build-arm64: build-web ## Cross-compile estático ARM64 (Termux / Linux ARM64)
 
 build-all: build-local build-arm32 build-arm64 ## Compila todos los targets (local, ARMv7, ARM64)
 
+release: ## Genera el paquete completo en dist/ (frontend embebido + binarios ARMv7, ARM64 y AMD64)
+	./scripts/build-release.sh
+
 clean: ## Limpia artefactos compilados
-	rm -rf $(BIN_DIR)
+	rm -rf $(BIN_DIR) dist

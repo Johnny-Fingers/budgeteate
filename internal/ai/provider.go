@@ -73,6 +73,9 @@ type ToolCall struct {
 	ID        string
 	Name      string
 	Arguments json.RawMessage
+	// Metadata preserves opaque provider-specific round-trip state (e.g. Gemini thoughtSignature)
+	// without leaking vendor types into the agnostic agent layer.
+	Metadata map[string]string
 }
 
 type ToolResult struct {

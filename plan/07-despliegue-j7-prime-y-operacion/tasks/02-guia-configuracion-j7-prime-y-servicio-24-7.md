@@ -1,6 +1,6 @@
 # Tarea 02 — Guía de configuración del Samsung J7 Prime y operación 24/7
 
-- **Estado:** `[ ]` Pendiente
+- **Estado:** `[x]` Completada
 - **Feature:** [07 — Despliegue J7 Prime y Operación](../README.md)
 - **Dependencias:** [Tarea 01](./01-build-estatico-arm-y-script-termux.md)
 
@@ -24,8 +24,8 @@ Contenido de `docs/j7-prime-setup.md`:
 
 ## Subtareas
 
-- [ ] Redactar `docs/j7-prime-setup.md` cubriendo los 6 bloques anteriores de forma clara y directa.
-- [ ] Revisar que todos los comandos y nombres de variables coincidan exactamente con `internal/config` y `scripts/`.
+- [x] Redactar `docs/j7-prime-setup.md` cubriendo los 6 bloques anteriores de forma clara y directa.
+- [x] Revisar que todos los comandos y nombres de variables coincidan exactamente con `internal/config` y `scripts/`.
 
 ## Criterios de aceptación
 

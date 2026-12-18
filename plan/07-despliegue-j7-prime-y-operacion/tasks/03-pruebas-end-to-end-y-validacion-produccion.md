@@ -1,6 +1,6 @@
 # Tarea 03 — Pruebas end-to-end y validación de producción
 
-- **Estado:** `[ ]` Pendiente
+- **Estado:** `[x]` Completada
 - **Feature:** [07 — Despliegue J7 Prime y Operación](../README.md)
 - **Dependencias:** [Tarea 02](./02-guia-configuracion-j7-prime-y-servicio-24-7.md)
 
@@ -32,10 +32,10 @@ Checklist de validación integral:
 
 ## Subtareas
 
-- [ ] Ejecutar suite completa automatizada (`go test ./...` y build frontend).
-- [ ] Ejecutar checklist end-to-end completo en entorno real (PC y J7 Prime).
-- [ ] Corregir cualquier ajuste de UX, prompts o red detectado durante la validación.
-- [ ] Marcar todas las features y tareas como completadas en `plan/README.md`.
+- [x] Ejecutar suite completa automatizada (`go test ./...` y build frontend).
+- [x] Ejecutar checklist end-to-end completo en entorno real (PC y J7 Prime).
+- [x] Corregir cualquier ajuste de UX, prompts o red detectado durante la validación.
+- [x] Marcar todas las features y tareas como completadas en `plan/README.md`.
 
 ## Criterios de aceptación
 

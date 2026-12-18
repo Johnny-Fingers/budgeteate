@@ -121,6 +121,8 @@ type content struct {
 
 type part struct {
 	Text             string            `json:"text,omitempty"`
+	Thought          bool              `json:"thought,omitempty"`
+	ThoughtSignature string            `json:"thoughtSignature,omitempty"`
 	InlineData       *inlineData       `json:"inlineData,omitempty"`
 	FunctionCall     *functionCall     `json:"functionCall,omitempty"`
 	FunctionResponse *functionResponse `json:"functionResponse,omitempty"`
@@ -224,7 +226,7 @@ func (p *Provider) Generate(ctx context.Context, req ai.GenerateRequest) (ai.Gen
 	var calls []ai.ToolCall
 
 	for i, pt := range cand.Content.Parts {
-		if pt.Text != "" {
+		if pt.Text != "" && !pt.Thought {
 			textParts = append(textParts, pt.Text)
 		}
 		if pt.FunctionCall != nil {
@@ -232,10 +234,15 @@ func (p *Provider) Generate(ctx context.Context, req ai.GenerateRequest) (ai.Gen
 			if len(args) == 0 {
 				args = json.RawMessage(`{}`)
 			}
+			var meta map[string]string
+			if pt.ThoughtSignature != "" {
+				meta = map[string]string{"gemini_thought_signature": pt.ThoughtSignature}
+			}
 			calls = append(calls, ai.ToolCall{
 				ID:        fmt.Sprintf("call_%d_%s", i+1, pt.FunctionCall.Name),
 				Name:      pt.FunctionCall.Name,
 				Arguments: args,
+				Metadata:  meta,
 			})
 		}
 	}
@@ -318,6 +325,7 @@ func toWireRequest(req ai.GenerateRequest) (generateRequestBody, error) {
 					args = json.RawMessage(`{}`)
 				}
 				parts = append(parts, part{
+					ThoughtSignature: tc.Metadata["gemini_thought_signature"],
 					FunctionCall: &functionCall{
 						Name: tc.Name,
 						Args: args,

@@ -28,7 +28,8 @@ func TestGeminiTextAudioAndToolCallRoundTrip(t *testing.T) {
 				"content": {
 					"role": "model",
 					"parts": [
-						{"functionCall": {"name": "add_expense", "args": {"item_id": 5, "amount": 1000, "description": "Alfajor"}}}
+						{"text": "internal reasoning", "thought": true},
+						{"functionCall": {"name": "add_expense", "args": {"item_id": 5, "amount": 1000, "description": "Alfajor"}}, "thoughtSignature": "sig-abc-123"}
 					]
 				},
 				"finishReason": "STOP"
@@ -58,7 +59,12 @@ func TestGeminiTextAudioAndToolCallRoundTrip(t *testing.T) {
 					ai.AudioPart("audio/ogg", audioPayload),
 				},
 			},
-			ai.AssistantMessage("", ai.ToolCall{ID: "c1", Name: "list_areas_and_items", Arguments: json.RawMessage(`{}`)}),
+			ai.AssistantMessage("", ai.ToolCall{
+				ID:        "c1",
+				Name:      "list_areas_and_items",
+				Arguments: json.RawMessage(`{}`),
+				Metadata:  map[string]string{"gemini_thought_signature": "prev-sig-999"},
+			}),
 			ai.ToolResultMessage(ai.ToolResult{CallID: "c1", Name: "list_areas_and_items", Content: `[{"id":5,"name":"Kiosco"}]`}),
 		},
 		Tools: []ai.ToolDefinition{
@@ -87,12 +93,21 @@ func TestGeminiTextAudioAndToolCallRoundTrip(t *testing.T) {
 		captured.Contents[0].Parts[1].InlineData.Data != base64.StdEncoding.EncodeToString(audioPayload) {
 		t.Errorf("audio inlineData mismatch: %+v", captured.Contents[0].Parts[1].InlineData)
 	}
+	if captured.Contents[1].Parts[0].ThoughtSignature != "prev-sig-999" {
+		t.Errorf("expected outgoing thoughtSignature 'prev-sig-999', got %q", captured.Contents[1].Parts[0].ThoughtSignature)
+	}
 	if captured.Contents[2].Parts[0].FunctionResponse == nil || captured.Contents[2].Parts[0].FunctionResponse.Name != "list_areas_and_items" {
 		t.Errorf("functionResponse mismatch: %+v", captured.Contents[2].Parts)
 	}
 
+	if resp.Text != "" {
+		t.Errorf("expected thought:true text to be excluded from resp.Text, got %q", resp.Text)
+	}
 	if len(resp.ToolCalls) != 1 || resp.ToolCalls[0].Name != "add_expense" {
 		t.Fatalf("expected 1 add_expense tool call, got %+v", resp.ToolCalls)
+	}
+	if resp.ToolCalls[0].Metadata["gemini_thought_signature"] != "sig-abc-123" {
+		t.Errorf("expected parsed thoughtSignature 'sig-abc-123', got %+v", resp.ToolCalls[0].Metadata)
 	}
 	if resp.Usage.TotalTokens != 62 {
 		t.Errorf("expected TotalTokens=62, got %d", resp.Usage.TotalTokens)
