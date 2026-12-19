@@ -19,8 +19,10 @@ import { useAsync } from '../lib/hooks'
 import { stagger } from '../lib/motion'
 import { AreaIcon } from '../components/ui/AreaIcon'
 import { Button } from '../components/ui/Button'
+import { DatePicker } from '../components/ui/DatePicker'
+import { Dropdown } from '../components/ui/Dropdown'
 import { EmptyState } from '../components/ui/EmptyState'
-import { Field, Input, Select } from '../components/ui/Input'
+import { Field, Input } from '../components/ui/Input'
 import { Modal } from '../components/ui/Modal'
 import { MoneyDisplay } from '../components/ui/MoneyDisplay'
 import { ProgressBar } from '../components/ui/ProgressBar'
@@ -736,7 +738,7 @@ function VariableIncomeModal({
           </Field>
         )}
         <Field label="Fecha">
-          <Input type="date" value={dateStr} onChange={(e) => setDateStr(e.target.value)} className="tabular" />
+          <DatePicker value={dateStr} onChange={setDateStr} aria-label="Fecha del ingreso variable" />
         </Field>
 
         <label className="inline-flex items-center gap-2 text-[13px] text-ink-2 cursor-pointer pt-1">
@@ -1120,13 +1122,12 @@ function EditItemModal({
         </Field>
         {areaOptions.length > 1 && (
           <Field label="Área">
-            <Select value={areaId} onChange={(e) => setAreaId(e.target.value)}>
-              {areaOptions.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-            </Select>
+            <Dropdown
+              value={areaId}
+              onChange={setAreaId}
+              options={areaOptions.map((a) => ({ value: String(a.id), label: a.name }))}
+              aria-label="Área del ítem"
+            />
           </Field>
         )}
       </form>

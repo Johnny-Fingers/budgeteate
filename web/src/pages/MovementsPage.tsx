@@ -8,8 +8,9 @@ import { useAsync, useDebounced } from '../lib/hooks'
 import { stagger } from '../lib/motion'
 import { AreaIcon } from '../components/ui/AreaIcon'
 import { Button } from '../components/ui/Button'
+import { Dropdown, type DropdownGroup, type DropdownOption } from '../components/ui/Dropdown'
 import { EmptyState } from '../components/ui/EmptyState'
-import { Input, Select } from '../components/ui/Input'
+import { Input } from '../components/ui/Input'
 import { Modal } from '../components/ui/Modal'
 import { MoneyDisplay } from '../components/ui/MoneyDisplay'
 import { useToast } from '../components/ui/Toast'
@@ -39,13 +40,30 @@ export function MovementsPage() {
     [month, areaFilter, itemFilter, debouncedQuery, version],
   )
 
-  const availableItems = useMemo(() => {
-    if (!catalog) return []
+  const areaOptions = useMemo<DropdownOption[]>(
+    () => [
+      { value: '', label: 'Todas las áreas' },
+      ...(catalog ?? []).map((a) => ({ value: String(a.id), label: a.name })),
+    ],
+    [catalog],
+  )
+
+  const itemFilterProps = useMemo<{ options: DropdownOption[]; groups?: DropdownGroup[] }>(() => {
+    const allOpt: DropdownOption = { value: '', label: 'Todos los ítems' }
+    if (!catalog) return { options: [allOpt] }
     if (areaFilter) {
       const a = catalog.find((x) => x.id === Number(areaFilter))
-      return a ? a.items : []
+      return {
+        options: [allOpt, ...(a ? a.items.map((it) => ({ value: String(it.id), label: it.name })) : [])],
+      }
     }
-    return catalog.flatMap((a) => a.items)
+    const groups = catalog
+      .filter((a) => a.items.length > 0)
+      .map((a) => ({
+        label: a.name,
+        options: a.items.map((it) => ({ value: String(it.id), label: it.name })),
+      }))
+    return { options: [allOpt], groups }
   }, [catalog, areaFilter])
 
   const grouped = useMemo(() => {
@@ -129,36 +147,25 @@ export function MovementsPage() {
         </div>
 
         <div className="flex items-center gap-2">
-          <Select
+          <Dropdown
             aria-label="Filtrar por área"
             value={areaFilter}
-            onChange={(e) => {
-              setAreaFilter(e.target.value)
+            onChange={(val) => {
+              setAreaFilter(val)
               setItemFilter('')
             }}
-            className="w-full sm:w-44"
-          >
-            <option value="">Todas las áreas</option>
-            {catalog?.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
-          </Select>
+            options={areaOptions}
+            className="w-full sm:w-48"
+          />
 
-          <Select
+          <Dropdown
             aria-label="Filtrar por ítem"
             value={itemFilter}
-            onChange={(e) => setItemFilter(e.target.value)}
-            className="w-full sm:w-44"
-          >
-            <option value="">Todos los ítems</option>
-            {availableItems.map((it) => (
-              <option key={it.id} value={it.id}>
-                {it.name}
-              </option>
-            ))}
-          </Select>
+            onChange={setItemFilter}
+            options={itemFilterProps.options}
+            groups={itemFilterProps.groups}
+            className="w-full sm:w-48"
+          />
 
           {hasFilters && (
             <button

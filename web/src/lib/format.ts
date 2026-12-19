@@ -154,3 +154,10 @@ export function formatShortDate(iso: string): string {
   const [, m, d] = iso.split('-').map(Number)
   return `${d} ${MONTHS_SHORT[m - 1]}`
 }
+
+/** "2026-12-16" -> "16 dic 2026" */
+export function formatCompactDate(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number)
+  if (!y || !m || !d) return iso
+  return `${d} ${MONTHS_SHORT[m - 1]} ${y}`
+}

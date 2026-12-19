@@ -5,7 +5,9 @@ import { useCurrency } from '../lib/auth'
 import { centsToInput, defaultDateForMonth, formatAmount, formatPercent, parseAmountInput, parseDecimalInput } from '../lib/format'
 import { useAsync } from '../lib/hooks'
 import { Button } from './ui/Button'
-import { Field, Input, Select } from './ui/Input'
+import { DatePicker } from './ui/DatePicker'
+import { Dropdown, type DropdownGroup } from './ui/Dropdown'
+import { Field, Input } from './ui/Input'
 import { Modal } from './ui/Modal'
 import { useToast } from './ui/Toast'
 
@@ -141,7 +143,23 @@ export function ExpenseModal() {
     }
   }
 
-  const hasItems = (catalog?.some((a) => a.items.length > 0)) ?? false
+  const itemGroups: DropdownGroup[] = (() => {
+    const groups: DropdownGroup[] = (catalog ?? [])
+      .filter((a) => a.items.length > 0)
+      .map((area) => ({
+        label: area.name,
+        options: area.items.map((it) => ({ value: String(it.id), label: it.name })),
+      }))
+    if (expense && !groups.some((g) => g.options.some((o) => o.value === String(expense.item_id)))) {
+      groups.unshift({
+        label: expense.area_name ? `${expense.area_name} (archivado)` : 'Archivado',
+        options: [{ value: String(expense.item_id), label: expense.item_name ?? `Ítem #${expense.item_id}` }],
+      })
+    }
+    return groups
+  })()
+
+  const hasItems = itemGroups.length > 0
 
   return (
     <Modal
@@ -162,20 +180,14 @@ export function ExpenseModal() {
     >
       <form id="expense-form" onSubmit={onSubmit} className="space-y-4">
         <Field label="Ítem / Categoría">
-          <Select value={itemId} onChange={(e) => setItemId(e.target.value)} disabled={!hasItems}>
-            {!hasItems && <option value="">Primero creá un área e ítem en Presupuesto</option>}
-            {catalog?.map((area) =>
-              area.items.length > 0 ? (
-                <optgroup key={area.id} label={area.name}>
-                  {area.items.map((it) => (
-                    <option key={it.id} value={it.id}>
-                      {it.name}
-                    </option>
-                  ))}
-                </optgroup>
-              ) : null,
-            )}
-          </Select>
+          <Dropdown
+            value={itemId}
+            onChange={setItemId}
+            groups={itemGroups}
+            placeholder={hasItems ? 'Seleccioná un ítem' : 'Primero creá un área e ítem en Presupuesto'}
+            disabled={!hasItems}
+            aria-label="Ítem / Categoría"
+          />
         </Field>
 
         <Field label="Descripción">
@@ -200,7 +212,7 @@ export function ExpenseModal() {
             </Field>
           )}
           <Field label="Fecha" className={useForeign ? 'sm:col-span-2' : ''}>
-            <Input type="date" value={dateStr} onChange={(e) => setDateStr(e.target.value)} className="tabular" />
+            <DatePicker value={dateStr} onChange={setDateStr} aria-label="Fecha del gasto" />
           </Field>
         </div>
 
