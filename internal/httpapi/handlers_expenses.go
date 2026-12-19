@@ -38,8 +38,9 @@ func (p expensePayload) toForeign() *domain.ForeignAmount {
 func (s *Server) handleListExpenses(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	filter := service.ExpenseListFilter{
-		Month: q.Get("month"),
-		Query: q.Get("q"),
+		Month:           q.Get("month"),
+		Query:           q.Get("q"),
+		IncludeInactive: q.Get("include_inactive") == "true",
 	}
 
 	if rawArea := q.Get("area_id"); rawArea != "" {

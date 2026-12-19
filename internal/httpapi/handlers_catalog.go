@@ -2,6 +2,8 @@ package httpapi
 
 import (
 	"net/http"
+
+	"github.com/Johnny-Fingers/budgeteate/internal/service"
 )
 
 func (s *Server) handleGetCatalog(w http.ResponseWriter, r *http.Request) {
@@ -40,21 +42,20 @@ func (s *Server) handleUpdateArea(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req struct {
-		Name      string `json:"name"`
-		SortOrder int    `json:"sort_order"`
-		IsActive  *bool  `json:"is_active"`
+		Name      *string `json:"name"`
+		SortOrder *int    `json:"sort_order"`
+		IsActive  *bool   `json:"is_active"`
 	}
 	if err := decodeJSON(w, r, &req); err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
 
-	isActive := true
-	if req.IsActive != nil {
-		isActive = *req.IsActive
-	}
-
-	area, err := s.catalog.UpdateArea(r.Context(), id, req.Name, req.SortOrder, isActive)
+	area, err := s.catalog.UpdateArea(r.Context(), id, service.UpdateAreaInput{
+		Name:      req.Name,
+		SortOrder: req.SortOrder,
+		IsActive:  req.IsActive,
+	})
 	if err != nil {
 		s.writeDomainError(w, err)
 		return
@@ -102,22 +103,22 @@ func (s *Server) handleUpdateItem(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req struct {
-		AreaID    int64  `json:"area_id"`
-		Name      string `json:"name"`
-		SortOrder int    `json:"sort_order"`
-		IsActive  *bool  `json:"is_active"`
+		AreaID    *int64  `json:"area_id"`
+		Name      *string `json:"name"`
+		SortOrder *int    `json:"sort_order"`
+		IsActive  *bool   `json:"is_active"`
 	}
 	if err := decodeJSON(w, r, &req); err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
 
-	isActive := true
-	if req.IsActive != nil {
-		isActive = *req.IsActive
-	}
-
-	item, err := s.catalog.UpdateItem(r.Context(), id, req.AreaID, req.Name, req.SortOrder, isActive)
+	item, err := s.catalog.UpdateItem(r.Context(), id, service.UpdateItemInput{
+		AreaID:    req.AreaID,
+		Name:      req.Name,
+		SortOrder: req.SortOrder,
+		IsActive:  req.IsActive,
+	})
 	if err != nil {
 		s.writeDomainError(w, err)
 		return

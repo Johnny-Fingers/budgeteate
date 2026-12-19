@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Archive, Check, Copy, FolderPlus, Plus, Trash2 } from 'lucide-react'
-import { api, errorMessage, type AreaMetric, type ItemMetric } from '../lib/api'
+import { Archive, Check, Copy, FolderPlus, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ApiError, api, errorMessage, type AreaMetric, type ItemMetric, type UpdateItemPayload } from '../lib/api'
 import { useAppState } from '../lib/app-state'
 import { useCurrency } from '../lib/auth'
 import { cn } from '../lib/cn'
@@ -20,7 +20,7 @@ import { stagger } from '../lib/motion'
 import { AreaIcon } from '../components/ui/AreaIcon'
 import { Button } from '../components/ui/Button'
 import { EmptyState } from '../components/ui/EmptyState'
-import { Field, Input } from '../components/ui/Input'
+import { Field, Input, Select } from '../components/ui/Input'
 import { Modal } from '../components/ui/Modal'
 import { MoneyDisplay } from '../components/ui/MoneyDisplay'
 import { ProgressBar } from '../components/ui/ProgressBar'
@@ -63,7 +63,9 @@ export function BudgetPage() {
   // Modals state
   const [varModalOpen, setVarModalOpen] = useState(false)
   const [areaModalOpen, setAreaModalOpen] = useState(false)
+  const [editingArea, setEditingArea] = useState<{ id: number; name: string } | null>(null)
   const [itemTargetArea, setItemTargetArea] = useState<{ id: number; name: string } | null>(null)
+  const [editingItem, setEditingItem] = useState<{ id: number; areaId: number; areaName: string; name: string } | null>(null)
   const [cloneModalOpen, setCloneModalOpen] = useState(false)
   const [cloning, setCloning] = useState(false)
 
@@ -298,8 +300,18 @@ export function BudgetPage() {
                     </button>
                     <button
                       type="button"
+                      onClick={() => setEditingArea({ id: area.area_id, name: area.area_name })}
+                      title="Editar área"
+                      aria-label={`Editar área ${area.area_name}`}
+                      className="text-ink-3 hover:text-ink transition-colors cursor-pointer"
+                    >
+                      <Pencil size={14} />
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => void handleArchiveArea(area)}
                       title="Archivar área"
+                      aria-label={`Archivar área ${area.area_name}`}
                       className="text-ink-3 hover:text-negative transition-colors cursor-pointer"
                     >
                       <Archive size={14} />
@@ -329,6 +341,14 @@ export function BudgetPage() {
                         currency={currency}
                         item={item}
                         onChanged={bump}
+                        onEdit={() =>
+                          setEditingItem({
+                            id: item.item_id,
+                            areaId: area.area_id,
+                            areaName: area.area_name,
+                            name: item.item_name,
+                          })
+                        }
                         onArchive={() => void handleArchiveItem(item)}
                       />
                     ))}
@@ -361,12 +381,33 @@ export function BudgetPage() {
         }}
       />
 
+      <EditAreaModal
+        area={editingArea}
+        onClose={() => setEditingArea(null)}
+        onSaved={() => {
+          bump()
+          setEditingArea(null)
+        }}
+      />
+
       <CreateItemModal
         area={itemTargetArea}
+        month={month}
+        currency={currency}
         onClose={() => setItemTargetArea(null)}
         onSaved={() => {
           bump()
           setItemTargetArea(null)
+        }}
+      />
+
+      <EditItemModal
+        item={editingItem}
+        version={version}
+        onClose={() => setEditingItem(null)}
+        onSaved={() => {
+          bump()
+          setEditingItem(null)
         }}
       />
 
@@ -404,12 +445,14 @@ function BudgetItemRow({
   currency,
   item,
   onChanged,
+  onEdit,
   onArchive,
 }: {
   month: string
   currency: string
   item: ItemMetric
   onChanged: () => void
+  onEdit: () => void
   onArchive: () => void
 }) {
   const toast = useToast()
@@ -461,25 +504,43 @@ function BudgetItemRow({
     <li
       className={cn(
         'py-3 md:py-2.5 grid grid-cols-1 md:grid-cols-12 items-center gap-2.5 md:gap-3 group',
-        'hover:bg-subtle/70 -mx-2 px-2 rounded-lg transition-colors duration-150',
+        'hover:bg-subtle/70 -mx-2 px-2 rounded-lg transition-[background-color,opacity] duration-150',
+        item.is_paid && 'bg-subtle/40 opacity-50 hover:opacity-85 focus-within:opacity-90',
         flashing && 'animate-flash',
       )}
     >
       {/* Name */}
       <div className="md:col-span-4 flex items-center justify-between md:justify-start gap-2 min-w-0">
-        <span className={cn('text-[14px] font-medium truncate', item.is_active ? 'text-ink' : 'text-ink-3 italic')}>
+        <span
+          className={cn(
+            'text-[14px] font-medium truncate',
+            item.is_active ? (item.is_paid ? 'text-ink-2' : 'text-ink') : 'text-ink-3 italic',
+          )}
+        >
           {item.item_name}
           {!item.is_active && ' (archivado)'}
         </span>
         {item.is_active && (
-          <button
-            type="button"
-            onClick={onArchive}
-            title="Archivar ítem"
-            className="text-ink-3 hover:text-negative transition-colors opacity-60 md:opacity-0 md:group-hover:opacity-100 cursor-pointer"
-          >
-            <Archive size={13} />
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0 opacity-75 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity">
+            <button
+              type="button"
+              onClick={onEdit}
+              title="Editar ítem"
+              aria-label={`Editar ítem ${item.item_name}`}
+              className="text-ink-3 hover:text-ink transition-colors cursor-pointer"
+            >
+              <Pencil size={13} />
+            </button>
+            <button
+              type="button"
+              onClick={onArchive}
+              title="Archivar ítem"
+              aria-label={`Archivar ítem ${item.item_name}`}
+              className="text-ink-3 hover:text-negative transition-colors cursor-pointer"
+            >
+              <Archive size={13} />
+            </button>
+          </div>
         )}
       </div>
 
@@ -509,14 +570,14 @@ function BudgetItemRow({
       <div className="md:col-span-3 space-y-1">
         <div className="flex items-center justify-between text-[13px] tabular">
           <span className="text-xs text-ink-2 md:hidden">Gastado</span>
-          <span className={cn('font-medium', overBudget ? 'text-negative' : 'text-ink')}>
+          <span className={cn('font-medium', item.is_paid ? 'text-ink-2' : overBudget ? 'text-negative' : 'text-ink')}>
             {formatAmount(item.spent_cents)} <span className="text-[10px] text-ink-2">{currency}</span>
           </span>
           {item.has_budget && (
             <span
               className={cn(
                 'text-[11px] font-medium',
-                overBudget ? 'text-negative' : item.percent_used >= 80 ? 'text-warning' : 'text-ink-3',
+                item.is_paid ? 'text-ink-3' : overBudget ? 'text-negative' : item.percent_used >= 80 ? 'text-warning' : 'text-ink-3',
               )}
             >
               {Math.round(item.percent_used)}%
@@ -767,38 +828,81 @@ function CreateAreaModal({ open, onClose, onSaved }: { open: boolean; onClose: (
 
 function CreateItemModal({
   area,
+  month,
+  currency,
   onClose,
   onSaved,
 }: {
   area: { id: number; name: string } | null
+  month: string
+  currency: string
   onClose: () => void
   onSaved: () => void
 }) {
   const toast = useToast()
   const [name, setName] = useState('')
+  const [budgetStr, setBudgetStr] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
     if (area) {
       setName('')
+      setBudgetStr('')
       setError('')
     }
   }, [area])
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
-    if (!area || !name.trim()) {
+    if (!area) return
+    const trimmedName = name.trim()
+    if (!trimmedName) {
       setError('Ingresá un nombre para el ítem.')
       return
     }
+
+    const trimmedBudget = budgetStr.trim()
+    let budgetCents: number | null = null
+    if (trimmedBudget !== '') {
+      const parsed = parseAmountInput(trimmedBudget)
+      if (parsed === null || parsed < 0) {
+        setError('Ingresá un monto presupuestado válido.')
+        return
+      }
+      budgetCents = parsed
+    }
+
     setSaving(true)
+    setError('')
     try {
-      await api.createItem(area.id, name.trim(), 0)
-      toast.push(`Ítem "${name.trim()}" agregado a ${area.name}`, { tone: 'positive' })
+      const created = await api.createItem(area.id, trimmedName, 0)
+      if (budgetCents !== null) {
+        try {
+          await api.upsertBudget(month, created.id, budgetCents)
+        } catch (budgetErr) {
+          toast.push(`Ítem "${trimmedName}" creado, pero no se pudo guardar el presupuesto`, {
+            detail: errorMessage(budgetErr),
+            tone: 'warning',
+          })
+          onSaved()
+          return
+        }
+      }
+      toast.push(`Ítem "${trimmedName}" agregado a ${area.name}`, {
+        detail:
+          budgetCents !== null
+            ? `Presupuestado: ${formatAmount(budgetCents)} ${currency} (${monthLabel(month, 'short')})`
+            : undefined,
+        tone: 'positive',
+      })
       onSaved()
     } catch (err) {
-      setError(errorMessage(err))
+      if (err instanceof ApiError && err.status === 409) {
+        setError('Ya existe un ítem con ese nombre en esta área.')
+      } else {
+        setError(errorMessage(err))
+      }
     } finally {
       setSaving(false)
     }
@@ -822,10 +926,209 @@ function CreateItemModal({
         </>
       }
     >
-      <form id="create-item-form" onSubmit={onSubmit} className="space-y-3">
+      <form id="create-item-form" onSubmit={onSubmit} className="space-y-3.5">
+        <Field label="Nombre del ítem">
+          <Input placeholder="Ej. Alquiler, Expensas, Luz" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+        </Field>
+        <Field label={`Presupuesto (${currency})`} hint={`Opcional · Se asignará a ${monthLabel(month, 'long')}`}>
+          <Input
+            inputMode="decimal"
+            placeholder="Ej. 50.000,00"
+            value={budgetStr}
+            onChange={(e) => setBudgetStr(e.target.value)}
+            className="tabular"
+          />
+        </Field>
+        {error && <p className="text-xs text-negative">{error}</p>}
+      </form>
+    </Modal>
+  )
+}
+
+function EditAreaModal({
+  area,
+  onClose,
+  onSaved,
+}: {
+  area: { id: number; name: string } | null
+  onClose: () => void
+  onSaved: () => void
+}) {
+  const toast = useToast()
+  const [name, setName] = useState('')
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    if (area) {
+      setName(area.name)
+      setError('')
+    }
+  }, [area])
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault()
+    if (!area) return
+    const trimmed = name.trim()
+    if (!trimmed) {
+      setError('Ingresá un nombre para el área.')
+      return
+    }
+    if (trimmed === area.name) {
+      onClose()
+      return
+    }
+    setSaving(true)
+    setError('')
+    try {
+      await api.updateArea(area.id, { name: trimmed })
+      toast.push(`Área actualizada a "${trimmed}"`, { tone: 'positive' })
+      onSaved()
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 409) {
+        setError('Ya existe un área con ese nombre.')
+      } else {
+        setError(errorMessage(err))
+      }
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <Modal
+      open={area !== null}
+      onClose={onClose}
+      title="Editar área"
+      subtitle="El cambio se aplicará en todo el historial y reportes."
+      size="sm"
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose} disabled={saving}>
+            Cancelar
+          </Button>
+          <Button variant="primary" type="submit" form="edit-area-form" disabled={saving}>
+            {saving ? 'Guardando…' : 'Guardar cambios'}
+          </Button>
+        </>
+      }
+    >
+      <form id="edit-area-form" onSubmit={onSubmit} className="space-y-3">
+        <Field label="Nombre del área" error={error}>
+          <Input placeholder="Ej. Vivienda" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+        </Field>
+      </form>
+    </Modal>
+  )
+}
+
+function EditItemModal({
+  item,
+  version,
+  onClose,
+  onSaved,
+}: {
+  item: { id: number; areaId: number; areaName: string; name: string } | null
+  version: number
+  onClose: () => void
+  onSaved: () => void
+}) {
+  const toast = useToast()
+  const open = item !== null
+  const { data: catalog } = useAsync(() => (open ? api.catalog(false) : Promise.resolve(null)), [version, open])
+  const [name, setName] = useState('')
+  const [areaId, setAreaId] = useState('')
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    if (item) {
+      setName(item.name)
+      setAreaId(String(item.areaId))
+      setError('')
+    }
+  }, [item])
+
+  const areaOptions = (() => {
+    const list = (catalog ?? []).map((a) => ({ id: a.id, name: a.name }))
+    if (item && !list.some((a) => a.id === item.areaId)) {
+      list.unshift({ id: item.areaId, name: item.areaName })
+    }
+    return list
+  })()
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault()
+    if (!item) return
+    const trimmed = name.trim()
+    const nextAreaId = Number(areaId)
+    if (!trimmed) {
+      setError('Ingresá un nombre para el ítem.')
+      return
+    }
+    if (!nextAreaId) {
+      setError('Seleccioná un área válida.')
+      return
+    }
+    if (trimmed === item.name && nextAreaId === item.areaId) {
+      onClose()
+      return
+    }
+
+    const payload: UpdateItemPayload = {}
+    if (trimmed !== item.name) payload.name = trimmed
+    if (nextAreaId !== item.areaId) payload.area_id = nextAreaId
+
+    setSaving(true)
+    setError('')
+    try {
+      await api.updateItem(item.id, payload)
+      toast.push(`Ítem "${trimmed}" actualizado`, { tone: 'positive' })
+      onSaved()
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 409) {
+        setError('Ya existe un ítem con ese nombre en esa área.')
+      } else {
+        setError(errorMessage(err))
+      }
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <Modal
+      open={item !== null}
+      onClose={onClose}
+      title="Editar ítem"
+      subtitle={item ? `Dentro del área ${item.areaName}` : undefined}
+      size="sm"
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose} disabled={saving}>
+            Cancelar
+          </Button>
+          <Button variant="primary" type="submit" form="edit-item-form" disabled={saving}>
+            {saving ? 'Guardando…' : 'Guardar cambios'}
+          </Button>
+        </>
+      }
+    >
+      <form id="edit-item-form" onSubmit={onSubmit} className="space-y-3.5">
         <Field label="Nombre del ítem" error={error}>
           <Input placeholder="Ej. Alquiler, Expensas, Luz" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
         </Field>
+        {areaOptions.length > 1 && (
+          <Field label="Área">
+            <Select value={areaId} onChange={(e) => setAreaId(e.target.value)}>
+              {areaOptions.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        )}
       </form>
     </Modal>
   )

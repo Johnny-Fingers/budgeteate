@@ -96,6 +96,127 @@ func TestCatalogService(t *testing.T) {
 	}
 }
 
+func TestCatalogServiceUpdateAreaAndItem(t *testing.T) {
+	ctx := context.Background()
+	env := newTestEnv(t)
+
+	strPtr := func(v string) *string { return &v }
+	intPtr := func(v int) *int { return &v }
+	int64Ptr := func(v int64) *int64 { return &v }
+	boolPtr := func(v bool) *bool { return &v }
+
+	vivienda, err := env.catalog.CreateArea(ctx, "Vivienda", 5)
+	if err != nil {
+		t.Fatalf("CreateArea vivienda: %v", err)
+	}
+	servicios, err := env.catalog.CreateArea(ctx, "Servicios", 10)
+	if err != nil {
+		t.Fatalf("CreateArea servicios: %v", err)
+	}
+
+	// Partial rename of area preserves sort_order and is_active.
+	renamedArea, err := env.catalog.UpdateArea(ctx, vivienda.ID, UpdateAreaInput{
+		Name: strPtr("  Hogar "),
+	})
+	if err != nil {
+		t.Fatalf("UpdateArea rename: %v", err)
+	}
+	if renamedArea.Name != "Hogar" || renamedArea.SortOrder != 5 || !renamedArea.IsActive {
+		t.Fatalf("unexpected updated area: %+v", renamedArea)
+	}
+
+	// Duplicate area name fails with ErrDuplicate.
+	if _, err := env.catalog.UpdateArea(ctx, vivienda.ID, UpdateAreaInput{
+		Name: strPtr("servicios"),
+	}); !errors.Is(err, domain.ErrDuplicate) {
+		t.Fatalf("expected ErrDuplicate renaming area to existing name, got %v", err)
+	}
+
+	// Empty payload / blank name / invalid id / unknown id fail appropriately.
+	if _, err := env.catalog.UpdateArea(ctx, vivienda.ID, UpdateAreaInput{}); !errors.Is(err, domain.ErrValidation) {
+		t.Fatalf("expected ErrValidation for empty area update, got %v", err)
+	}
+	if _, err := env.catalog.UpdateArea(ctx, vivienda.ID, UpdateAreaInput{Name: strPtr("   ")}); !errors.Is(err, domain.ErrValidation) {
+		t.Fatalf("expected ErrValidation for blank area name, got %v", err)
+	}
+	if _, err := env.catalog.UpdateArea(ctx, 9999, UpdateAreaInput{Name: strPtr("Otra")}); !errors.Is(err, domain.ErrNotFound) {
+		t.Fatalf("expected ErrNotFound for unknown area, got %v", err)
+	}
+
+	// Renaming an archived area preserves is_active=false.
+	if err := env.catalog.ArchiveArea(ctx, servicios.ID); err != nil {
+		t.Fatalf("ArchiveArea: %v", err)
+	}
+	renamedArchived, err := env.catalog.UpdateArea(ctx, servicios.ID, UpdateAreaInput{Name: strPtr("Servicios Públicos")})
+	if err != nil {
+		t.Fatalf("UpdateArea archived: %v", err)
+	}
+	if renamedArchived.IsActive || renamedArchived.SortOrder != 10 {
+		t.Fatalf("expected archived area to keep is_active=false and sort_order=10, got %+v", renamedArchived)
+	}
+	// Explicit reactivation works.
+	reactivated, err := env.catalog.UpdateArea(ctx, servicios.ID, UpdateAreaInput{IsActive: boolPtr(true)})
+	if err != nil || !reactivated.IsActive {
+		t.Fatalf("expected reactivated area, got %+v (err=%v)", reactivated, err)
+	}
+
+	// Create items and test partial rename + move area + validation + duplicate.
+	luz, err := env.catalog.CreateItem(ctx, vivienda.ID, "Luz", 3)
+	if err != nil {
+		t.Fatalf("CreateItem luz: %v", err)
+	}
+	gas, err := env.catalog.CreateItem(ctx, vivienda.ID, "Gas", 4)
+	if err != nil {
+		t.Fatalf("CreateItem gas: %v", err)
+	}
+
+	renamedItem, err := env.catalog.UpdateItem(ctx, luz.ID, UpdateItemInput{
+		Name: strPtr("  Electricidad "),
+	})
+	if err != nil {
+		t.Fatalf("UpdateItem rename: %v", err)
+	}
+	if renamedItem.Name != "Electricidad" || renamedItem.AreaID != vivienda.ID || renamedItem.SortOrder != 3 || !renamedItem.IsActive {
+		t.Fatalf("unexpected updated item: %+v", renamedItem)
+	}
+
+	// Duplicate item within same area fails with ErrDuplicate.
+	if _, err := env.catalog.UpdateItem(ctx, luz.ID, UpdateItemInput{
+		Name: strPtr("gas"),
+	}); !errors.Is(err, domain.ErrDuplicate) {
+		t.Fatalf("expected ErrDuplicate renaming item to sibling name, got %v", err)
+	}
+
+	// Move item to another area and change sort order while keeping name.
+	movedItem, err := env.catalog.UpdateItem(ctx, gas.ID, UpdateItemInput{
+		AreaID:    int64Ptr(servicios.ID),
+		SortOrder: intPtr(1),
+	})
+	if err != nil {
+		t.Fatalf("UpdateItem move area: %v", err)
+	}
+	if movedItem.AreaID != servicios.ID || movedItem.AreaName != "Servicios Públicos" || movedItem.Name != "Gas" || movedItem.SortOrder != 1 {
+		t.Fatalf("unexpected moved item: %+v", movedItem)
+	}
+
+	// Empty update / blank name / invalid area_id / unknown id fail appropriately.
+	if _, err := env.catalog.UpdateItem(ctx, luz.ID, UpdateItemInput{}); !errors.Is(err, domain.ErrValidation) {
+		t.Fatalf("expected ErrValidation for empty item update, got %v", err)
+	}
+	if _, err := env.catalog.UpdateItem(ctx, luz.ID, UpdateItemInput{Name: strPtr(" ")}); !errors.Is(err, domain.ErrValidation) {
+		t.Fatalf("expected ErrValidation for blank item name, got %v", err)
+	}
+	if _, err := env.catalog.UpdateItem(ctx, luz.ID, UpdateItemInput{AreaID: int64Ptr(0)}); !errors.Is(err, domain.ErrValidation) {
+		t.Fatalf("expected ErrValidation for invalid area_id, got %v", err)
+	}
+	if _, err := env.catalog.UpdateItem(ctx, luz.ID, UpdateItemInput{AreaID: int64Ptr(9999)}); !errors.Is(err, domain.ErrNotFound) {
+		t.Fatalf("expected ErrNotFound for non-existent area_id, got %v", err)
+	}
+	if _, err := env.catalog.UpdateItem(ctx, 9999, UpdateItemInput{Name: strPtr("Agua")}); !errors.Is(err, domain.ErrNotFound) {
+		t.Fatalf("expected ErrNotFound for unknown item, got %v", err)
+	}
+}
+
 func TestIncomeService(t *testing.T) {
 	ctx := context.Background()
 	env := newTestEnv(t)
@@ -306,6 +427,57 @@ func TestExpenseServiceAndAlerts(t *testing.T) {
 	})
 	if err != nil || moved.Month != "2026-11" {
 		t.Fatalf("expected expense moved to 2026-11, got %+v (err=%v)", moved, err)
+	}
+}
+
+func TestListExpensesExcludesArchivedAreasByDefault(t *testing.T) {
+	ctx := context.Background()
+	env := newTestEnv(t)
+
+	activa, _ := env.catalog.CreateArea(ctx, "Vivienda", 1)
+	alquiler, _ := env.catalog.CreateItem(ctx, activa.ID, "Alquiler", 1)
+
+	archivada, _ := env.catalog.CreateArea(ctx, "Vieja", 2)
+	viejoItem, _ := env.catalog.CreateItem(ctx, archivada.ID, "Suscripción", 1)
+
+	eAct, err := env.expenses.CreateExpense(ctx, ExpenseInput{
+		ItemID:          alquiler.ID,
+		Description:     "Pago alquiler",
+		AmountBaseCents: 450000_00,
+		ExpenseDate:     "2026-12-16",
+	})
+	if err != nil {
+		t.Fatalf("CreateExpense active: %v", err)
+	}
+	if _, err := env.expenses.CreateExpense(ctx, ExpenseInput{
+		ItemID:          viejoItem.ID,
+		Description:     "Cargo viejo",
+		AmountBaseCents: 15000_00,
+		ExpenseDate:     "2026-12-17",
+	}); err != nil {
+		t.Fatalf("CreateExpense archived: %v", err)
+	}
+
+	if err := env.catalog.ArchiveArea(ctx, archivada.ID); err != nil {
+		t.Fatalf("ArchiveArea: %v", err)
+	}
+
+	// Default listing returns only active areas.
+	activeOnly, err := env.expenses.ListExpenses(ctx, ExpenseListFilter{Month: "2026-12"})
+	if err != nil {
+		t.Fatalf("ListExpenses default: %v", err)
+	}
+	if len(activeOnly) != 1 || activeOnly[0].ID != eAct.Expense.ID {
+		t.Fatalf("expected only active area expense, got %+v", activeOnly)
+	}
+
+	// Explicit IncludeInactive returns both.
+	all, err := env.expenses.ListExpenses(ctx, ExpenseListFilter{Month: "2026-12", IncludeInactive: true})
+	if err != nil {
+		t.Fatalf("ListExpenses include inactive: %v", err)
+	}
+	if len(all) != 2 {
+		t.Fatalf("expected 2 expenses with IncludeInactive=true, got %d", len(all))
 	}
 }
 

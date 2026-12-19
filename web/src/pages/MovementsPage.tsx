@@ -27,7 +27,7 @@ export function MovementsPage() {
 
   const debouncedQuery = useDebounced(query, 220)
 
-  const { data: catalog } = useAsync(() => api.catalog(true), [version])
+  const { data: catalog } = useAsync(() => api.catalog(false), [version])
   const { data: expenses, loading } = useAsync(
     () =>
       api.listExpenses({

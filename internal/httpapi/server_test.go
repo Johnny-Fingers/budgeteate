@@ -349,6 +349,212 @@ func TestEndToEndFinancialAPIAndBackupDownload(t *testing.T) {
 	}
 }
 
+func TestCatalogPatchAreasAndItems(t *testing.T) {
+	h := newTestHarness(t)
+	loginResp := h.login(t, "2580")
+	if loginResp.StatusCode != http.StatusOK {
+		t.Fatalf("login failed: %d", loginResp.StatusCode)
+	}
+	loginResp.Body.Close()
+
+	// Create two areas and two items.
+	resp := h.doJSON(t, http.MethodPost, "/api/areas", map[string]any{"name": "Vivienda", "sort_order": 5})
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("POST /api/areas 1: want 201, got %d", resp.StatusCode)
+	}
+	var a1 domain.Area
+	decodeBody(t, resp, &a1)
+
+	resp = h.doJSON(t, http.MethodPost, "/api/areas", map[string]any{"name": "Servicios", "sort_order": 10})
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("POST /api/areas 2: want 201, got %d", resp.StatusCode)
+	}
+	var a2 domain.Area
+	decodeBody(t, resp, &a2)
+
+	resp = h.doJSON(t, http.MethodPost, "/api/items", map[string]any{"area_id": a1.ID, "name": "Luz", "sort_order": 3})
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("POST /api/items 1: want 201, got %d", resp.StatusCode)
+	}
+	var it1 domain.Item
+	decodeBody(t, resp, &it1)
+
+	resp = h.doJSON(t, http.MethodPost, "/api/items", map[string]any{"area_id": a1.ID, "name": "Gas", "sort_order": 4})
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("POST /api/items 2: want 201, got %d", resp.StatusCode)
+	}
+	var it2 domain.Item
+	decodeBody(t, resp, &it2)
+
+	// 1. Partial PATCH area name preserves sort_order and is_active.
+	resp = h.doJSON(t, http.MethodPatch, "/api/areas/"+itoa(a1.ID), map[string]any{"name": "Hogar"})
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("PATCH /api/areas/{id}: want 200, got %d", resp.StatusCode)
+	}
+	var updatedArea domain.Area
+	decodeBody(t, resp, &updatedArea)
+	if updatedArea.Name != "Hogar" || updatedArea.SortOrder != 5 || !updatedArea.IsActive {
+		t.Fatalf("unexpected patched area: %+v", updatedArea)
+	}
+
+	// 2. Duplicate area name -> 409 Conflict.
+	dupAreaResp := h.doJSON(t, http.MethodPatch, "/api/areas/"+itoa(a1.ID), map[string]any{"name": "servicios"})
+	if dupAreaResp.StatusCode != http.StatusConflict {
+		t.Fatalf("PATCH area duplicate: want 409, got %d", dupAreaResp.StatusCode)
+	}
+	dupAreaResp.Body.Close()
+
+	// 3. Empty/blank area PATCH -> 400 Bad Request.
+	emptyAreaResp := h.doJSON(t, http.MethodPatch, "/api/areas/"+itoa(a1.ID), map[string]any{})
+	if emptyAreaResp.StatusCode != http.StatusBadRequest {
+		t.Fatalf("PATCH area empty: want 400, got %d", emptyAreaResp.StatusCode)
+	}
+	emptyAreaResp.Body.Close()
+
+	blankAreaResp := h.doJSON(t, http.MethodPatch, "/api/areas/"+itoa(a1.ID), map[string]any{"name": "   "})
+	if blankAreaResp.StatusCode != http.StatusBadRequest {
+		t.Fatalf("PATCH area blank name: want 400, got %d", blankAreaResp.StatusCode)
+	}
+	blankAreaResp.Body.Close()
+
+	// 4. Unknown area ID -> 404 Not Found.
+	missingAreaResp := h.doJSON(t, http.MethodPatch, "/api/areas/99999", map[string]any{"name": "Otra"})
+	if missingAreaResp.StatusCode != http.StatusNotFound {
+		t.Fatalf("PATCH unknown area: want 404, got %d", missingAreaResp.StatusCode)
+	}
+	missingAreaResp.Body.Close()
+
+	// 5. Partial PATCH item name preserves area_id, sort_order, and is_active.
+	resp = h.doJSON(t, http.MethodPatch, "/api/items/"+itoa(it1.ID), map[string]any{"name": "Electricidad"})
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("PATCH /api/items/{id}: want 200, got %d", resp.StatusCode)
+	}
+	var updatedItem domain.Item
+	decodeBody(t, resp, &updatedItem)
+	if updatedItem.Name != "Electricidad" || updatedItem.AreaID != a1.ID || updatedItem.AreaName != "Hogar" || updatedItem.SortOrder != 3 || !updatedItem.IsActive {
+		t.Fatalf("unexpected patched item: %+v", updatedItem)
+	}
+
+	// 6. Move item to another area while renaming.
+	resp = h.doJSON(t, http.MethodPatch, "/api/items/"+itoa(it2.ID), map[string]any{"name": "Gas Natural", "area_id": a2.ID})
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("PATCH /api/items/{id} move: want 200, got %d", resp.StatusCode)
+	}
+	var movedItem domain.Item
+	decodeBody(t, resp, &movedItem)
+	if movedItem.Name != "Gas Natural" || movedItem.AreaID != a2.ID || movedItem.AreaName != "Servicios" || movedItem.SortOrder != 4 {
+		t.Fatalf("unexpected moved item: %+v", movedItem)
+	}
+
+	// 7. Duplicate item name in same area -> 409 Conflict.
+	resp = h.doJSON(t, http.MethodPost, "/api/items", map[string]any{"area_id": a1.ID, "name": "Agua"})
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("POST /api/items agua: want 201, got %d", resp.StatusCode)
+	}
+	var agua domain.Item
+	decodeBody(t, resp, &agua)
+
+	dupItemResp := h.doJSON(t, http.MethodPatch, "/api/items/"+itoa(agua.ID), map[string]any{"name": "electricidad"})
+	if dupItemResp.StatusCode != http.StatusConflict {
+		t.Fatalf("PATCH item duplicate: want 409, got %d", dupItemResp.StatusCode)
+	}
+	dupItemResp.Body.Close()
+
+	// 8. Empty/blank item PATCH -> 400 Bad Request, unknown item -> 404 Not Found.
+	emptyItemResp := h.doJSON(t, http.MethodPatch, "/api/items/"+itoa(it1.ID), map[string]any{})
+	if emptyItemResp.StatusCode != http.StatusBadRequest {
+		t.Fatalf("PATCH item empty: want 400, got %d", emptyItemResp.StatusCode)
+	}
+	emptyItemResp.Body.Close()
+
+	missingItemResp := h.doJSON(t, http.MethodPatch, "/api/items/99999", map[string]any{"name": "Inexistente"})
+	if missingItemResp.StatusCode != http.StatusNotFound {
+		t.Fatalf("PATCH unknown item: want 404, got %d", missingItemResp.StatusCode)
+	}
+	missingItemResp.Body.Close()
+}
+
+func TestExpensesFilterExcludesArchivedAreas(t *testing.T) {
+	h := newTestHarness(t)
+	loginResp := h.login(t, "2580")
+	if loginResp.StatusCode != http.StatusOK {
+		t.Fatalf("login failed: %d", loginResp.StatusCode)
+	}
+	loginResp.Body.Close()
+
+	// Create two areas + items + one expense in each.
+	resp := h.doJSON(t, http.MethodPost, "/api/areas", map[string]any{"name": "Vivienda"})
+	var a1 domain.Area
+	decodeBody(t, resp, &a1)
+
+	resp = h.doJSON(t, http.MethodPost, "/api/areas", map[string]any{"name": "Archivada"})
+	var a2 domain.Area
+	decodeBody(t, resp, &a2)
+
+	resp = h.doJSON(t, http.MethodPost, "/api/items", map[string]any{"area_id": a1.ID, "name": "Alquiler"})
+	var it1 domain.Item
+	decodeBody(t, resp, &it1)
+
+	resp = h.doJSON(t, http.MethodPost, "/api/items", map[string]any{"area_id": a2.ID, "name": "Temporal"})
+	var it2 domain.Item
+	decodeBody(t, resp, &it2)
+
+	resp = h.doJSON(t, http.MethodPost, "/api/expenses", map[string]any{
+		"item_id":           it1.ID,
+		"description":       "Alquiler dic",
+		"amount_base_cents": 450000_00,
+		"expense_date":      "2026-12-16",
+	})
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("POST expense 1: want 201, got %d", resp.StatusCode)
+	}
+	resp.Body.Close()
+
+	resp = h.doJSON(t, http.MethodPost, "/api/expenses", map[string]any{
+		"item_id":           it2.ID,
+		"description":       "Gasto archivado",
+		"amount_base_cents": 10000_00,
+		"expense_date":      "2026-12-17",
+	})
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("POST expense 2: want 201, got %d", resp.StatusCode)
+	}
+	resp.Body.Close()
+
+	// Archive second area.
+	archResp := h.doJSON(t, http.MethodDelete, "/api/areas/"+itoa(a2.ID), nil)
+	if archResp.StatusCode != http.StatusOK {
+		t.Fatalf("DELETE area 2: want 200, got %d", archResp.StatusCode)
+	}
+	archResp.Body.Close()
+
+	// Default GET /api/expenses hides expenses from archived areas.
+	listResp := h.doJSON(t, http.MethodGet, "/api/expenses?month=2026-12", nil)
+	if listResp.StatusCode != http.StatusOK {
+		t.Fatalf("GET /api/expenses: want 200, got %d", listResp.StatusCode)
+	}
+	var out struct {
+		Expenses []domain.Expense `json:"expenses"`
+	}
+	decodeBody(t, listResp, &out)
+	if len(out.Expenses) != 1 || out.Expenses[0].AreaID != a1.ID {
+		t.Fatalf("expected only active area expense, got %+v", out.Expenses)
+	}
+
+	// GET /api/expenses?include_inactive=true includes archived area expenses.
+	allResp := h.doJSON(t, http.MethodGet, "/api/expenses?month=2026-12&include_inactive=true", nil)
+	if allResp.StatusCode != http.StatusOK {
+		t.Fatalf("GET /api/expenses include_inactive: want 200, got %d", allResp.StatusCode)
+	}
+	var allOut struct {
+		Expenses []domain.Expense `json:"expenses"`
+	}
+	decodeBody(t, allResp, &allOut)
+	if len(allOut.Expenses) != 2 {
+		t.Fatalf("expected 2 expenses with include_inactive=true, got %d", len(allOut.Expenses))
+	}
+}
+
 func itoa(v int64) string {
 	return string(bytes.TrimSpace([]byte(jsonNumber(v))))
 }

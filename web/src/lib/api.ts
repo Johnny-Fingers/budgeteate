@@ -201,6 +201,19 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   return (await res.json()) as T
 }
 
+export interface UpdateAreaPayload {
+  name?: string
+  sort_order?: number
+  is_active?: boolean
+}
+
+export interface UpdateItemPayload {
+  area_id?: number
+  name?: string
+  sort_order?: number
+  is_active?: boolean
+}
+
 export interface ExpenseFilter {
   month?: string
   area_id?: number
@@ -217,12 +230,11 @@ export const api = {
   catalog: (includeInactive = false) =>
     request<{ areas: AreaWithItems[] }>('GET', `/api/catalog${includeInactive ? '?include_inactive=true' : ''}`).then((r) => r.areas),
   createArea: (name: string, sortOrder = 0) => request<Area>('POST', '/api/areas', { name, sort_order: sortOrder }),
-  updateArea: (id: number, body: { name: string; sort_order: number; is_active: boolean }) => request<Area>('PATCH', `/api/areas/${id}`, body),
+  updateArea: (id: number, body: UpdateAreaPayload) => request<Area>('PATCH', `/api/areas/${id}`, body),
   archiveArea: (id: number) => request<unknown>('DELETE', `/api/areas/${id}`),
   createItem: (areaId: number, name: string, sortOrder = 0) =>
     request<Item>('POST', '/api/items', { area_id: areaId, name, sort_order: sortOrder }),
-  updateItem: (id: number, body: { area_id: number; name: string; sort_order: number; is_active: boolean }) =>
-    request<Item>('PATCH', `/api/items/${id}`, body),
+  updateItem: (id: number, body: UpdateItemPayload) => request<Item>('PATCH', `/api/items/${id}`, body),
   archiveItem: (id: number) => request<unknown>('DELETE', `/api/items/${id}`),
 
   incomes: (month: string) => request<MonthlyIncomeSummary>('GET', `/api/months/${month}/incomes`),

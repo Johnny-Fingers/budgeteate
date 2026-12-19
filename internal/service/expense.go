@@ -44,11 +44,12 @@ type ExpenseInput struct {
 }
 
 type ExpenseListFilter struct {
-	Month  string
-	AreaID int64
-	ItemID int64
-	Query  string
-	Limit  int
+	Month           string
+	AreaID          int64
+	ItemID          int64
+	Query           string
+	Limit           int
+	IncludeInactive bool
 }
 
 func (s *ExpenseService) CreateExpense(ctx context.Context, in ExpenseInput) (domain.CreateExpenseResult, error) {
@@ -182,10 +183,11 @@ func (s *ExpenseService) DeleteExpense(ctx context.Context, id int64) error {
 
 func (s *ExpenseService) ListExpenses(ctx context.Context, f ExpenseListFilter) ([]domain.Expense, error) {
 	repoFilter := repository.ExpenseFilter{
-		AreaID: f.AreaID,
-		ItemID: f.ItemID,
-		Query:  f.Query,
-		Limit:  f.Limit,
+		AreaID:          f.AreaID,
+		ItemID:          f.ItemID,
+		Query:           f.Query,
+		Limit:           f.Limit,
+		IncludeInactive: f.IncludeInactive,
 	}
 	if strings.TrimSpace(f.Month) != "" {
 		m, err := domain.ParseMonth(strings.TrimSpace(f.Month))

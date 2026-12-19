@@ -10,11 +10,12 @@ import (
 )
 
 type ExpenseFilter struct {
-	Month  domain.Month
-	AreaID int64
-	ItemID int64
-	Query  string
-	Limit  int
+	Month           domain.Month
+	AreaID          int64
+	ItemID          int64
+	Query           string
+	Limit           int
+	IncludeInactive bool
 }
 
 type ExpenseRepository struct {
@@ -141,6 +142,9 @@ func (r *ExpenseRepository) ListExpenses(ctx context.Context, filter ExpenseFilt
 	var conds []string
 	var args []any
 
+	if !filter.IncludeInactive {
+		conds = append(conds, "a.is_active = 1")
+	}
 	if filter.Month != "" {
 		conds = append(conds, "e.month = ?")
 		args = append(args, string(filter.Month))
