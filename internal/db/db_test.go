@@ -44,8 +44,8 @@ func TestOpenPragmasAndIdempotentMigrations(t *testing.T) {
 	if err := conn.QueryRowContext(ctx, `SELECT COUNT(*) FROM schema_migrations`).Scan(&migCount); err != nil {
 		t.Fatalf("count migrations: %v", err)
 	}
-	if migCount != 1 {
-		t.Errorf("expected 1 applied migration, got %d", migCount)
+	if migCount != 2 {
+		t.Errorf("expected 2 applied migrations, got %d", migCount)
 	}
 }
 
@@ -153,6 +153,10 @@ func TestInitialSchemaTablesAndConstraints(t *testing.T) {
 		{
 			name: "invalid pending_action status",
 			sql:  `INSERT INTO pending_actions (id, chat_id, action_type, payload_json, summary, status, expires_at) VALUES ('a1', 1, 'delete_expense', '{}', 'Borrar', 'unknown', '2026-12-31T00:00:00Z')`,
+		},
+		{
+			name: "non-positive savings_usd_rate",
+			sql:  `INSERT INTO areas (name, is_savings, savings_usd_rate) VALUES ('Ahorro inválido', 1, 0)`,
 		},
 	}
 

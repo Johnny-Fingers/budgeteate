@@ -80,6 +80,19 @@ func TestResolveAmount(t *testing.T) {
 		t.Errorf("expected normalized USD foreign metadata, got %+v", res.Foreign)
 	}
 
+	// Base currency + exchange rate computes foreign amount (e.g. savings in ARS with day's USD rate):
+	// ARS 200.000,00 @ 1200 => USD 166.67 (16667 cents), preserving exact base cents.
+	res, err = ResolveAmount("ARS", 200000_00, &ForeignAmount{
+		Currency:     "usd",
+		ExchangeRate: 1200.0,
+	})
+	if err != nil {
+		t.Fatalf("base-to-foreign currency: %v", err)
+	}
+	if res.AmountBaseCents != 200000_00 || res.Foreign == nil || res.Foreign.Currency != "USD" || res.Foreign.AmountCents != 166_67 {
+		t.Errorf("unexpected base-to-foreign result: %+v (foreign=%+v)", res, res.Foreign)
+	}
+
 	// Same currency as base collapses foreign metadata.
 	res, err = ResolveAmount("ARS", 0, &ForeignAmount{
 		Currency:     "ars",

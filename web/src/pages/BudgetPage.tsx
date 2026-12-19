@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Archive, Check, Copy, FolderPlus, Pencil, Plus, Trash2 } from 'lucide-react'
-import { ApiError, api, errorMessage, type AreaMetric, type ItemMetric, type UpdateItemPayload } from '../lib/api'
+import { ApiError, api, errorMessage, type AreaMetric, type ItemMetric, type UpdateAreaPayload, type UpdateItemPayload } from '../lib/api'
 import { useAppState } from '../lib/app-state'
 import { useCurrency } from '../lib/auth'
 import { cn } from '../lib/cn'
@@ -65,7 +65,11 @@ export function BudgetPage() {
   // Modals state
   const [varModalOpen, setVarModalOpen] = useState(false)
   const [areaModalOpen, setAreaModalOpen] = useState(false)
-  const [editingArea, setEditingArea] = useState<{ id: number; name: string } | null>(null)
+  const [editingArea, setEditingArea] = useState<{
+    id: number
+    name: string
+    isSavings: boolean
+  } | null>(null)
   const [itemTargetArea, setItemTargetArea] = useState<{ id: number; name: string } | null>(null)
   const [editingItem, setEditingItem] = useState<{ id: number; areaId: number; areaName: string; name: string } | null>(null)
   const [cloneModalOpen, setCloneModalOpen] = useState(false)
@@ -283,9 +287,17 @@ export function BudgetPage() {
               <div key={area.area_id} style={stagger(aIdx, 35)} className="animate-fade-up">
                 {/* Area group header — TradingView watchlist group bar */}
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-hairline">
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex items-center gap-2.5 flex-wrap">
                     <AreaIcon areaId={area.area_id} name={area.area_name} size="sm" />
                     <h2 className="text-[14px] font-bold text-ink">{area.area_name}</h2>
+                    {area.is_savings && (
+                      <span
+                        title="Área de ahorro / inversión"
+                        className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-positive-soft text-positive"
+                      >
+                        Ahorro
+                      </span>
+                    )}
                     <span className="text-xs text-ink-2 tabular">
                       {formatAmount(area.spent_cents, { decimals: false })} / {formatAmount(area.budgeted_cents, { decimals: false })} {currency}
                     </span>
@@ -302,7 +314,13 @@ export function BudgetPage() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => setEditingArea({ id: area.area_id, name: area.area_name })}
+                      onClick={() =>
+                        setEditingArea({
+                          id: area.area_id,
+                          name: area.area_name,
+                          isSavings: area.is_savings,
+                        })
+                      }
                       title="Editar área"
                       aria-label={`Editar área ${area.area_name}`}
                       className="text-ink-3 hover:text-ink transition-colors cursor-pointer"
@@ -770,32 +788,53 @@ function VariableIncomeModal({
   )
 }
 
-function CreateAreaModal({ open, onClose, onSaved }: { open: boolean; onClose: () => void; onSaved: () => void }) {
+function CreateAreaModal({
+  open,
+  onClose,
+  onSaved,
+}: {
+  open: boolean
+  onClose: () => void
+  onSaved: () => void
+}) {
   const toast = useToast()
   const [name, setName] = useState('')
+  const [isSavings, setIsSavings] = useState(false)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
     if (open) {
       setName('')
+      setIsSavings(false)
       setError('')
     }
   }, [open])
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
-    if (!name.trim()) {
+    const trimmed = name.trim()
+    if (!trimmed) {
       setError('Ingresá un nombre para el área.')
       return
     }
+
     setSaving(true)
+    setError('')
     try {
-      await api.createArea(name.trim(), 0)
-      toast.push(`Área "${name.trim()}" creada`, { tone: 'positive' })
+      await api.createArea({
+        name: trimmed,
+        sort_order: 0,
+        is_savings: isSavings,
+      })
+      toast.push(`Área "${trimmed}" creada`, { tone: 'positive' })
       onSaved()
     } catch (err) {
-      setError(errorMessage(err))
+      if (err instanceof ApiError && err.status === 409) {
+        setError('Ya existe un área con ese nombre.')
+      } else {
+        setError(errorMessage(err))
+      }
     } finally {
       setSaving(false)
     }
@@ -806,7 +845,7 @@ function CreateAreaModal({ open, onClose, onSaved }: { open: boolean; onClose: (
       open={open}
       onClose={onClose}
       title="Nueva área"
-      subtitle="Agrupá tus ítems por grandes categorías (ej. Vivienda, Alimentación, Transporte)"
+      subtitle="Agrupá tus ítems por grandes categorías (ej. Vivienda, Alimentación, Ahorro)"
       size="sm"
       footer={
         <>
@@ -819,10 +858,27 @@ function CreateAreaModal({ open, onClose, onSaved }: { open: boolean; onClose: (
         </>
       }
     >
-      <form id="create-area-form" onSubmit={onSubmit} className="space-y-3">
-        <Field label="Nombre del área" error={error}>
+      <form id="create-area-form" onSubmit={onSubmit} className="space-y-3.5">
+        <Field label="Nombre del área">
           <Input placeholder="Ej. Vivienda" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
         </Field>
+
+        <div className="pt-1 border-t border-line space-y-1">
+          <label className="inline-flex items-center gap-2 text-[13px] text-ink-2 hover:text-ink cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={isSavings}
+              onChange={(e) => setIsSavings(e.target.checked)}
+              className="h-4 w-4 rounded border-hairline accent-accent cursor-pointer"
+            />
+            Es área de ahorro / inversión
+          </label>
+          <p className="text-[11px] text-ink-3 pl-6">
+            Al cargar aportes en esta área podrás indicar la cotización USD del día y se excluirá del ritmo de gasto.
+          </p>
+        </div>
+
+        {error && <p className="text-xs text-negative">{error}</p>}
       </form>
     </Modal>
   )
@@ -952,18 +1008,20 @@ function EditAreaModal({
   onClose,
   onSaved,
 }: {
-  area: { id: number; name: string } | null
+  area: { id: number; name: string; isSavings: boolean } | null
   onClose: () => void
   onSaved: () => void
 }) {
   const toast = useToast()
   const [name, setName] = useState('')
+  const [isSavings, setIsSavings] = useState(false)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
     if (area) {
       setName(area.name)
+      setIsSavings(area.isSavings)
       setError('')
     }
   }, [area])
@@ -976,15 +1034,24 @@ function EditAreaModal({
       setError('Ingresá un nombre para el área.')
       return
     }
-    if (trimmed === area.name) {
+
+    const nameChanged = trimmed !== area.name
+    const savingsChanged = isSavings !== area.isSavings
+
+    if (!nameChanged && !savingsChanged) {
       onClose()
       return
     }
+
+    const payload: UpdateAreaPayload = {}
+    if (nameChanged) payload.name = trimmed
+    if (savingsChanged) payload.is_savings = isSavings
+
     setSaving(true)
     setError('')
     try {
-      await api.updateArea(area.id, { name: trimmed })
-      toast.push(`Área actualizada a "${trimmed}"`, { tone: 'positive' })
+      await api.updateArea(area.id, payload)
+      toast.push(`Área "${trimmed}" actualizada`, { tone: 'positive' })
       onSaved()
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
@@ -1015,10 +1082,27 @@ function EditAreaModal({
         </>
       }
     >
-      <form id="edit-area-form" onSubmit={onSubmit} className="space-y-3">
-        <Field label="Nombre del área" error={error}>
+      <form id="edit-area-form" onSubmit={onSubmit} className="space-y-3.5">
+        <Field label="Nombre del área">
           <Input placeholder="Ej. Vivienda" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
         </Field>
+
+        <div className="pt-1 border-t border-line space-y-1">
+          <label className="inline-flex items-center gap-2 text-[13px] text-ink-2 hover:text-ink cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={isSavings}
+              onChange={(e) => setIsSavings(e.target.checked)}
+              className="h-4 w-4 rounded border-hairline accent-accent cursor-pointer"
+            />
+            Es área de ahorro / inversión
+          </label>
+          <p className="text-[11px] text-ink-3 pl-6">
+            Al cargar aportes en esta área podrás indicar la cotización USD del día y se excluirá del ritmo de gasto.
+          </p>
+        </div>
+
+        {error && <p className="text-xs text-negative">{error}</p>}
       </form>
     </Modal>
   )

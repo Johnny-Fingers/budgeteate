@@ -87,6 +87,15 @@ func (m Month) String() string {
 	return string(m)
 }
 
+// YearMonth returns the numeric year and month (1..12) for a validated Month.
+func (m Month) YearMonth() (int, int) {
+	t, err := time.Parse("2006-01", string(m))
+	if err != nil {
+		return 0, 0
+	}
+	return t.Year(), int(t.Month())
+}
+
 // FormatDateToday returns today's YYYY-MM-DD in loc.
 func FormatDateToday(now time.Time, loc *time.Location) string {
 	if loc != nil {

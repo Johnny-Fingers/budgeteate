@@ -28,6 +28,7 @@ export function ExpenseModal() {
   const [origCurrency, setOrigCurrency] = useState('USD')
   const [origAmountStr, setOrigAmountStr] = useState('')
   const [rateStr, setRateStr] = useState('')
+  const [savingsUsdRateStr, setSavingsUsdRateStr] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
@@ -38,15 +39,27 @@ export function ExpenseModal() {
       setItemId(String(expense.item_id))
       setDescription(expense.description)
       setDateStr(expense.expense_date)
-      if (expense.original_currency && expense.original_amount_cents && expense.exchange_rate) {
+      const areaIsSavings = Boolean(
+        catalog?.find((a) => a.items.some((it) => it.id === expense.item_id))?.is_savings,
+      )
+      if (areaIsSavings && expense.original_currency === 'USD' && expense.exchange_rate) {
+        setUseForeign(false)
+        setAmountStr(centsToInput(expense.amount_base_cents))
+        setSavingsUsdRateStr(String(expense.exchange_rate).replace('.', ','))
+        setOrigCurrency('USD')
+        setOrigAmountStr('')
+        setRateStr('')
+      } else if (expense.original_currency && expense.original_amount_cents && expense.exchange_rate) {
         setUseForeign(true)
         setOrigCurrency(expense.original_currency)
         setOrigAmountStr(centsToInput(expense.original_amount_cents))
         setRateStr(String(expense.exchange_rate).replace('.', ','))
+        setSavingsUsdRateStr('')
         setAmountStr('')
       } else {
         setUseForeign(false)
         setAmountStr(centsToInput(expense.amount_base_cents))
+        setSavingsUsdRateStr('')
         setOrigCurrency('USD')
         setOrigAmountStr('')
         setRateStr('')
@@ -60,6 +73,7 @@ export function ExpenseModal() {
       setOrigCurrency('USD')
       setOrigAmountStr('')
       setRateStr('')
+      setSavingsUsdRateStr('')
     }
   }, [open, expense, month])
 
@@ -70,6 +84,10 @@ export function ExpenseModal() {
     if (first) setItemId(String(first.id))
   }, [open, isEditing, itemId, catalog])
 
+  const selectedArea = catalog?.find((a) => a.items.some((it) => String(it.id) === itemId))
+  const isSavingsArea = Boolean(selectedArea?.is_savings)
+  const showSavingsUsdRate = isSavingsArea && !useForeign && currency.toUpperCase() !== 'USD'
+
   const computedBaseCents = (() => {
     if (!useForeign) return parseAmountInput(amountStr)
     const orig = parseAmountInput(origAmountStr)
@@ -77,6 +95,18 @@ export function ExpenseModal() {
     if (orig === null || orig <= 0 || rate === null || rate <= 0) return null
     return Math.round(orig * rate)
   })()
+
+  const parsedSavingsRate =
+    showSavingsUsdRate && savingsUsdRateStr.trim() !== '' ? parseDecimalInput(savingsUsdRateStr) : null
+
+  const savingsUsdPreviewCents =
+    showSavingsUsdRate &&
+    computedBaseCents !== null &&
+    computedBaseCents > 0 &&
+    parsedSavingsRate !== null &&
+    parsedSavingsRate > 0
+      ? Math.round(computedBaseCents / parsedSavingsRate)
+      : null
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -95,6 +125,10 @@ export function ExpenseModal() {
       setError(useForeign ? 'Ingresá monto original y cotización válidos.' : 'Ingresá un monto mayor a cero.')
       return
     }
+    if (showSavingsUsdRate && savingsUsdRateStr.trim() !== '' && (parsedSavingsRate === null || parsedSavingsRate <= 0)) {
+      setError('Ingresá una cotización USD válida mayor a cero.')
+      return
+    }
 
     const payload = {
       item_id: parsedItemId,
@@ -107,7 +141,12 @@ export function ExpenseModal() {
             original_amount_cents: parseAmountInput(origAmountStr) ?? 0,
             exchange_rate: parseDecimalInput(rateStr) ?? 0,
           }
-        : {}),
+        : showSavingsUsdRate && parsedSavingsRate !== null && parsedSavingsRate > 0
+          ? {
+              original_currency: 'USD',
+              exchange_rate: parsedSavingsRate,
+            }
+          : {}),
     }
 
     setSaving(true)
@@ -215,6 +254,32 @@ export function ExpenseModal() {
             <DatePicker value={dateStr} onChange={setDateStr} aria-label="Fecha del gasto" />
           </Field>
         </div>
+
+        {/* Daily USD exchange rate for savings areas */}
+        {showSavingsUsdRate && (
+          <div className="p-3 rounded-lg bg-positive-soft/55 border border-positive/20 space-y-2 animate-fade-in">
+            <Field
+              label={`Cotización USD del día (${currency} por 1 USD)`}
+              hint="Opcional · Registra el equivalente exacto en USD para tu gráfico de ahorro."
+            >
+              <Input
+                inputMode="decimal"
+                placeholder="Ej. 1.200"
+                value={savingsUsdRateStr}
+                onChange={(e) => setSavingsUsdRateStr(e.target.value)}
+                className="tabular"
+              />
+            </Field>
+            {savingsUsdPreviewCents !== null && savingsUsdPreviewCents > 0 && (
+              <p className="text-xs text-ink-2 tabular">
+                Equivalente ahorrado:{' '}
+                <strong className="text-positive font-semibold">
+                  {formatAmount(savingsUsdPreviewCents)} USD
+                </strong>
+              </p>
+            )}
+          </div>
+        )}
 
         {/* Optional foreign currency toggle */}
         <div className="pt-1 border-t border-line">

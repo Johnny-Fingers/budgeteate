@@ -103,6 +103,8 @@ func (s *Server) registerRoutes() {
 	// Metrics
 	s.mux.HandleFunc("GET /api/metrics/monthly", s.requireAuth(s.handleMonthlyMetrics))
 	s.mux.HandleFunc("GET /api/metrics/evolution", s.requireAuth(s.handleEvolutionMetrics))
+	s.mux.HandleFunc("GET /api/metrics/savings", s.requireAuth(s.handleSavingsMetrics))
+	s.mux.HandleFunc("GET /api/metrics/burn-rate", s.requireAuth(s.handleBurnRateMetrics))
 
 	// Backup
 	s.mux.HandleFunc("GET /api/backup/download", s.requireAuth(s.handleDownloadBackup))

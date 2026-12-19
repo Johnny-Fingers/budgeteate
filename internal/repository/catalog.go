@@ -17,10 +17,10 @@ func NewCatalogRepository(db *sql.DB) *CatalogRepository {
 	return &CatalogRepository{db: db}
 }
 
-func (r *CatalogRepository) CreateArea(ctx context.Context, name string, sortOrder int) (domain.Area, error) {
+func (r *CatalogRepository) CreateArea(ctx context.Context, name string, sortOrder int, isSavings bool) (domain.Area, error) {
 	res, err := r.db.ExecContext(ctx, `
-		INSERT INTO areas (name, sort_order) VALUES (?, ?)
-	`, name, sortOrder)
+		INSERT INTO areas (name, sort_order, is_savings) VALUES (?, ?, ?)
+	`, name, sortOrder, boolToInt(isSavings))
 	if err != nil {
 		if isUniqueConstraintErr(err) {
 			return domain.Area{}, domain.DuplicateErrorf("area %q already exists", name)
@@ -36,24 +36,25 @@ func (r *CatalogRepository) CreateArea(ctx context.Context, name string, sortOrd
 
 func (r *CatalogRepository) GetAreaByID(ctx context.Context, id int64) (domain.Area, error) {
 	var a domain.Area
-	var active int
+	var active, savings int
 	err := r.db.QueryRowContext(ctx, `
-		SELECT id, name, sort_order, is_active, created_at, updated_at
+		SELECT id, name, sort_order, is_active, is_savings, created_at, updated_at
 		FROM areas WHERE id = ?
-	`, id).Scan(&a.ID, &a.Name, &a.SortOrder, &active, &a.CreatedAt, &a.UpdatedAt)
+	`, id).Scan(&a.ID, &a.Name, &a.SortOrder, &active, &savings, &a.CreatedAt, &a.UpdatedAt)
 	if err != nil {
 		return domain.Area{}, mapNotFound(err, fmt.Sprintf("area %d not found", id))
 	}
 	a.IsActive = active == 1
+	a.IsSavings = savings == 1
 	return a, nil
 }
 
-func (r *CatalogRepository) UpdateArea(ctx context.Context, id int64, name string, sortOrder int, isActive bool) (domain.Area, error) {
+func (r *CatalogRepository) UpdateArea(ctx context.Context, id int64, name string, sortOrder int, isActive bool, isSavings bool) (domain.Area, error) {
 	res, err := r.db.ExecContext(ctx, `
 		UPDATE areas
-		SET name = ?, sort_order = ?, is_active = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+		SET name = ?, sort_order = ?, is_active = ?, is_savings = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
 		WHERE id = ?
-	`, name, sortOrder, boolToInt(isActive), id)
+	`, name, sortOrder, boolToInt(isActive), boolToInt(isSavings), id)
 	if err != nil {
 		if isUniqueConstraintErr(err) {
 			return domain.Area{}, domain.DuplicateErrorf("area %q already exists", name)
@@ -159,7 +160,7 @@ func (r *CatalogRepository) SetItemActive(ctx context.Context, id int64, active 
 
 func (r *CatalogRepository) ListAreasWithItems(ctx context.Context, includeInactive bool) ([]domain.AreaWithItems, error) {
 	areaQuery := `
-		SELECT id, name, sort_order, is_active, created_at, updated_at
+		SELECT id, name, sort_order, is_active, is_savings, created_at, updated_at
 		FROM areas
 	`
 	if !includeInactive {
@@ -178,11 +179,12 @@ func (r *CatalogRepository) ListAreasWithItems(ctx context.Context, includeInact
 
 	for rows.Next() {
 		var a domain.Area
-		var active int
-		if err := rows.Scan(&a.ID, &a.Name, &a.SortOrder, &active, &a.CreatedAt, &a.UpdatedAt); err != nil {
+		var active, savings int
+		if err := rows.Scan(&a.ID, &a.Name, &a.SortOrder, &active, &savings, &a.CreatedAt, &a.UpdatedAt); err != nil {
 			return nil, fmt.Errorf("scan area: %w", err)
 		}
 		a.IsActive = active == 1
+		a.IsSavings = savings == 1
 		indexByAreaID[a.ID] = len(result)
 		result = append(result, domain.AreaWithItems{
 			Area:  a,

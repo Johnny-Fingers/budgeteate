@@ -7,6 +7,7 @@ export interface Area {
   name: string
   sort_order: number
   is_active: boolean
+  is_savings: boolean
   created_at: string
   updated_at: string
 }
@@ -100,6 +101,7 @@ export interface ItemMetric {
 export interface AreaMetric {
   area_id: number
   area_name: string
+  is_savings: boolean
   budgeted_cents: number
   spent_cents: number
   pending_cents: number
@@ -131,6 +133,45 @@ export interface EvolutionPoint {
   net_balance_cents: number
   income_delta_pct?: number
   spent_delta_pct?: number
+}
+
+export interface SavingsPoint {
+  month: string
+  saved_base_cents: number
+  saved_usd_cents?: number
+}
+
+export interface SavingsOverview {
+  base_currency: string
+  has_savings_areas: boolean
+  has_usd_conversion: boolean
+  total_saved_base_cents: number
+  total_saved_usd_cents?: number
+  current_month_base_cents: number
+  current_month_usd_cents?: number
+  series: SavingsPoint[]
+}
+
+export interface BurnRateDay {
+  day: number
+  date: string
+  daily_spent_cents: number
+  cum_spent_cents: number
+}
+
+export interface MonthlyBurnRate {
+  month: string
+  base_currency: string
+  days_in_month: number
+  days_elapsed: number
+  days_remaining: number
+  total_spent_cents: number
+  budgeted_cents: number
+  daily_average_cents: number
+  ideal_daily_cents: number
+  remaining_daily_cents: number
+  projected_month_cents: number
+  points: BurnRateDay[]
 }
 
 export interface AuthInfo {
@@ -201,10 +242,17 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   return (await res.json()) as T
 }
 
+export interface CreateAreaPayload {
+  name: string
+  sort_order?: number
+  is_savings?: boolean
+}
+
 export interface UpdateAreaPayload {
   name?: string
   sort_order?: number
   is_active?: boolean
+  is_savings?: boolean
 }
 
 export interface UpdateItemPayload {
@@ -229,7 +277,8 @@ export const api = {
 
   catalog: (includeInactive = false) =>
     request<{ areas: AreaWithItems[] }>('GET', `/api/catalog${includeInactive ? '?include_inactive=true' : ''}`).then((r) => r.areas),
-  createArea: (name: string, sortOrder = 0) => request<Area>('POST', '/api/areas', { name, sort_order: sortOrder }),
+  createArea: (body: CreateAreaPayload) =>
+    request<Area>('POST', '/api/areas', { sort_order: 0, ...body }),
   updateArea: (id: number, body: UpdateAreaPayload) => request<Area>('PATCH', `/api/areas/${id}`, body),
   archiveArea: (id: number) => request<unknown>('DELETE', `/api/areas/${id}`),
   createItem: (areaId: number, name: string, sortOrder = 0) =>
@@ -267,6 +316,10 @@ export const api = {
   monthly: (month: string) => request<MonthlyDashboard>('GET', `/api/metrics/monthly?month=${month}`),
   evolution: (endMonth: string, months: number) =>
     request<{ series: EvolutionPoint[] }>('GET', `/api/metrics/evolution?end_month=${endMonth}&months=${months}`).then((r) => r.series),
+  savings: (endMonth: string, months: number) =>
+    request<SavingsOverview>('GET', `/api/metrics/savings?end_month=${endMonth}&months=${months}`),
+  burnRate: (month: string) =>
+    request<MonthlyBurnRate>('GET', `/api/metrics/burn-rate?month=${month}`),
 
   backupUrl: '/api/backup/download',
 }

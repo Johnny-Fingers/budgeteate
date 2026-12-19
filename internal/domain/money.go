@@ -26,9 +26,10 @@ type ResolvedAmount struct {
 //   - If foreign is non-nil:
 //     - currency must be a 3-letter ISO code (normalized uppercase).
 //     - if currency equals baseCurrency, foreign metadata is omitted and amountBaseCents/foreign.AmountCents is used.
-//     - otherwise, foreign.AmountCents > 0 and foreign.ExchangeRate > 0 are required.
-//     - if amountBaseCents == 0, it is deterministically computed as round(foreign.AmountCents * foreign.ExchangeRate).
-//     - if amountBaseCents > 0 is explicitly supplied alongside foreign, it is accepted after validation.
+//     - otherwise, foreign.ExchangeRate > 0 is required and at least one of foreign.AmountCents or amountBaseCents must be > 0.
+//     - if amountBaseCents == 0, it is computed as round(foreign.AmountCents * foreign.ExchangeRate).
+//     - if foreign.AmountCents == 0, it is computed as round(amountBaseCents / foreign.ExchangeRate).
+//     - if both > 0 are supplied, both are preserved after validation.
 func ResolveAmount(baseCurrency string, amountBaseCents int64, foreign *ForeignAmount) (ResolvedAmount, error) {
 	baseCurrency = strings.ToUpper(strings.TrimSpace(baseCurrency))
 
@@ -55,16 +56,24 @@ func ResolveAmount(baseCurrency string, amountBaseCents int64, foreign *ForeignA
 		return ResolvedAmount{AmountBaseCents: resolved}, nil
 	}
 
-	if foreign.AmountCents <= 0 {
-		return ResolvedAmount{}, ValidationErrorf("original_amount_cents must be greater than zero")
-	}
 	if foreign.ExchangeRate <= 0 || math.IsNaN(foreign.ExchangeRate) || math.IsInf(foreign.ExchangeRate, 0) {
 		return ResolvedAmount{}, ValidationErrorf("exchange_rate must be a positive number")
 	}
 
+	origCents := foreign.AmountCents
 	baseCents := amountBaseCents
+
+	if origCents <= 0 && baseCents <= 0 {
+		return ResolvedAmount{}, ValidationErrorf("original_amount_cents must be greater than zero")
+	}
+	if origCents <= 0 {
+		origCents = int64(math.Round(float64(baseCents) / foreign.ExchangeRate))
+		if origCents <= 0 {
+			return ResolvedAmount{}, ValidationErrorf("converted original_amount_cents must be greater than zero")
+		}
+	}
 	if baseCents <= 0 {
-		baseCents = int64(math.Round(float64(foreign.AmountCents) * foreign.ExchangeRate))
+		baseCents = int64(math.Round(float64(origCents) * foreign.ExchangeRate))
 	}
 	if baseCents <= 0 {
 		return ResolvedAmount{}, ValidationErrorf("converted amount_base_cents must be greater than zero")
@@ -74,7 +83,7 @@ func ResolveAmount(baseCurrency string, amountBaseCents int64, foreign *ForeignA
 		AmountBaseCents: baseCents,
 		Foreign: &ForeignAmount{
 			Currency:     cur,
-			AmountCents:  foreign.AmountCents,
+			AmountCents:  origCents,
 			ExchangeRate: foreign.ExchangeRate,
 		},
 	}, nil

@@ -12,6 +12,7 @@ type MonthlyItemRow struct {
 	AreaID        int64
 	AreaName      string
 	AreaSort      int
+	AreaIsSavings bool
 	HasItem       bool
 	ItemID        int64
 	ItemName      string
@@ -22,6 +23,18 @@ type MonthlyItemRow struct {
 	IsPaid        bool
 	PaidAt        *string
 	SpentCents    int64
+}
+
+type SavingsExpenseRow struct {
+	Month               domain.Month
+	AmountBaseCents     int64
+	OriginalCurrency    *string
+	OriginalAmountCents *int64
+}
+
+type DailySpentRow struct {
+	Date       string
+	SpentCents int64
 }
 
 type MonthlyTotalsRow struct {
@@ -83,7 +96,7 @@ func (r *MetricsRepository) GetMonthlyItemBreakdown(ctx context.Context, month d
 			   OR s.spent_cents IS NOT NULL
 		)
 		SELECT
-			a.id, a.name, a.sort_order,
+			a.id, a.name, a.sort_order, a.is_savings,
 			ri.item_id, ri.item_name, ri.item_sort, ri.item_active,
 			ri.has_budget, ri.budgeted_cents, ri.is_paid, ri.paid_at, ri.spent_cents
 		FROM areas a
@@ -99,15 +112,17 @@ func (r *MetricsRepository) GetMonthlyItemBreakdown(ctx context.Context, month d
 	var out []MonthlyItemRow
 	for rows.Next() {
 		var row MonthlyItemRow
+		var areaIsSavings int
 		var itemID, itemSort, itemActive, hasBudget, budgetedCents, isPaid, spentCents sql.NullInt64
 		var itemName, paidAt sql.NullString
 		if err := rows.Scan(
-			&row.AreaID, &row.AreaName, &row.AreaSort,
+			&row.AreaID, &row.AreaName, &row.AreaSort, &areaIsSavings,
 			&itemID, &itemName, &itemSort, &itemActive,
 			&hasBudget, &budgetedCents, &isPaid, &paidAt, &spentCents,
 		); err != nil {
 			return nil, fmt.Errorf("scan monthly item breakdown: %w", err)
 		}
+		row.AreaIsSavings = areaIsSavings == 1
 		if itemID.Valid {
 			row.HasItem = true
 			row.ItemID = itemID.Int64
@@ -188,4 +203,112 @@ func (r *MetricsRepository) GetRangeMonthlyTotals(ctx context.Context, startMont
 		return nil, fmt.Errorf("iterate range monthly totals: %w", err)
 	}
 	return result, nil
+}
+
+// HasActiveSavingsAreas checks whether at least one active savings area exists.
+func (r *MetricsRepository) HasActiveSavingsAreas(ctx context.Context) (bool, error) {
+	var total int
+	err := r.db.QueryRowContext(ctx, `
+		SELECT COUNT(*)
+		FROM areas
+		WHERE is_active = 1 AND is_savings = 1
+	`).Scan(&total)
+	if err != nil {
+		return false, fmt.Errorf("query savings area count: %w", err)
+	}
+	return total > 0, nil
+}
+
+// GetRangeSavingsExpenses returns individual expenses in [startMonth, endMonth]
+// belonging to active savings areas so the service can aggregate base and exact USD amounts.
+func (r *MetricsRepository) GetRangeSavingsExpenses(ctx context.Context, startMonth, endMonth domain.Month) ([]SavingsExpenseRow, error) {
+	rows, err := r.db.QueryContext(ctx, `
+		SELECT e.month, e.amount_base_cents, e.original_currency, e.original_amount_cents
+		FROM expenses e
+		JOIN items i ON i.id = e.item_id
+		JOIN areas a ON a.id = i.area_id
+		WHERE a.is_active = 1
+		  AND a.is_savings = 1
+		  AND e.month BETWEEN ? AND ?
+		ORDER BY e.month ASC, e.id ASC
+	`, string(startMonth), string(endMonth))
+	if err != nil {
+		return nil, fmt.Errorf("range savings expenses %s..%s: %w", startMonth, endMonth, err)
+	}
+	defer rows.Close()
+
+	var out []SavingsExpenseRow
+	for rows.Next() {
+		var m string
+		var row SavingsExpenseRow
+		var origCur sql.NullString
+		var origAmt sql.NullInt64
+		if err := rows.Scan(&m, &row.AmountBaseCents, &origCur, &origAmt); err != nil {
+			return nil, fmt.Errorf("scan savings expense: %w", err)
+		}
+		row.Month = domain.Month(m)
+		if origCur.Valid {
+			v := origCur.String
+			row.OriginalCurrency = &v
+		}
+		if origAmt.Valid {
+			v := origAmt.Int64
+			row.OriginalAmountCents = &v
+		}
+		out = append(out, row)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate savings expenses: %w", err)
+	}
+	return out, nil
+}
+
+// GetMonthlyNonSavingsDailySpending returns daily expense totals for active non-savings areas.
+func (r *MetricsRepository) GetMonthlyNonSavingsDailySpending(ctx context.Context, month domain.Month) ([]DailySpentRow, error) {
+	rows, err := r.db.QueryContext(ctx, `
+		SELECT e.expense_date, SUM(e.amount_base_cents)
+		FROM expenses e
+		JOIN items i ON i.id = e.item_id
+		JOIN areas a ON a.id = i.area_id
+		WHERE e.month = ?
+		  AND a.is_active = 1
+		  AND a.is_savings = 0
+		GROUP BY e.expense_date
+		ORDER BY e.expense_date ASC
+	`, string(month))
+	if err != nil {
+		return nil, fmt.Errorf("monthly daily spending %s: %w", month, err)
+	}
+	defer rows.Close()
+
+	var out []DailySpentRow
+	for rows.Next() {
+		var row DailySpentRow
+		if err := rows.Scan(&row.Date, &row.SpentCents); err != nil {
+			return nil, fmt.Errorf("scan daily spending: %w", err)
+		}
+		out = append(out, row)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate daily spending: %w", err)
+	}
+	return out, nil
+}
+
+// GetMonthlyNonSavingsBudgetTotal returns total budgeted cents for active non-savings areas in a month.
+func (r *MetricsRepository) GetMonthlyNonSavingsBudgetTotal(ctx context.Context, month domain.Month) (int64, error) {
+	var total int64
+	err := r.db.QueryRowContext(ctx, `
+		SELECT COALESCE(SUM(be.budgeted_cents), 0)
+		FROM budget_entries be
+		JOIN items i ON i.id = be.item_id
+		JOIN areas a ON a.id = i.area_id
+		WHERE be.month = ?
+		  AND a.is_active = 1
+		  AND a.is_savings = 0
+	`, string(month)).Scan(&total)
+	if err != nil {
+		return 0, fmt.Errorf("monthly non-savings budget %s: %w", month, err)
+	}
+	return total, nil
 }

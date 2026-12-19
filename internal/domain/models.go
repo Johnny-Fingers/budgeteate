@@ -24,6 +24,7 @@ type Area struct {
 	Name      string `json:"name"`
 	SortOrder int    `json:"sort_order"`
 	IsActive  bool   `json:"is_active"`
+	IsSavings bool   `json:"is_savings"`
 	CreatedAt string `json:"created_at"`
 	UpdatedAt string `json:"updated_at"`
 }
@@ -143,6 +144,7 @@ type ItemMetric struct {
 type AreaMetric struct {
 	AreaID        int64        `json:"area_id"`
 	AreaName      string       `json:"area_name"`
+	IsSavings     bool         `json:"is_savings"`
 	BudgetedCents int64        `json:"budgeted_cents"`
 	SpentCents    int64        `json:"spent_cents"`
 	PendingCents  int64        `json:"pending_cents"`
@@ -174,4 +176,43 @@ type EvolutionPoint struct {
 	NetBalanceCents     int64    `json:"net_balance_cents"`
 	IncomeDeltaPct      *float64 `json:"income_delta_pct,omitempty"`
 	SpentDeltaPct       *float64 `json:"spent_delta_pct,omitempty"`
+}
+
+type SavingsPoint struct {
+	Month          Month  `json:"month"`
+	SavedBaseCents int64  `json:"saved_base_cents"`
+	SavedUSDCents  *int64 `json:"saved_usd_cents,omitempty"`
+}
+
+type SavingsOverview struct {
+	BaseCurrency          string         `json:"base_currency"`
+	HasSavingsAreas       bool           `json:"has_savings_areas"`
+	HasUSDConversion      bool           `json:"has_usd_conversion"`
+	TotalSavedBaseCents   int64          `json:"total_saved_base_cents"`
+	TotalSavedUSDCents    *int64         `json:"total_saved_usd_cents,omitempty"`
+	CurrentMonthBaseCents int64          `json:"current_month_base_cents"`
+	CurrentMonthUSDCents  *int64         `json:"current_month_usd_cents,omitempty"`
+	Series                []SavingsPoint `json:"series"`
+}
+
+type BurnRateDay struct {
+	Day             int    `json:"day"`
+	Date            string `json:"date"`
+	DailySpentCents int64  `json:"daily_spent_cents"`
+	CumSpentCents   int64  `json:"cum_spent_cents"`
+}
+
+type MonthlyBurnRate struct {
+	Month               Month         `json:"month"`
+	BaseCurrency        string        `json:"base_currency"`
+	DaysInMonth         int           `json:"days_in_month"`
+	DaysElapsed         int           `json:"days_elapsed"`
+	DaysRemaining       int           `json:"days_remaining"`
+	TotalSpentCents     int64         `json:"total_spent_cents"`
+	BudgetedCents       int64         `json:"budgeted_cents"`
+	DailyAverageCents   int64         `json:"daily_average_cents"`
+	IdealDailyCents     int64         `json:"ideal_daily_cents"`
+	RemainingDailyCents int64         `json:"remaining_daily_cents"`
+	ProjectedMonthCents int64         `json:"projected_month_cents"`
+	Points              []BurnRateDay `json:"points"`
 }

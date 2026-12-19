@@ -16,7 +16,9 @@ import { formatAmount, formatPercent } from '../lib/format'
 import { useAsync } from '../lib/hooks'
 import { stagger } from '../lib/motion'
 import { Link } from '../lib/router'
+import { BurnRateChart } from '../components/BurnRateChart'
 import { EvolutionChart } from '../components/EvolutionChart'
+import { SavingsChart } from '../components/SavingsChart'
 import { AreaIcon } from '../components/ui/AreaIcon'
 import { Button } from '../components/ui/Button'
 import { EmptyState } from '../components/ui/EmptyState'
@@ -32,6 +34,14 @@ export function DashboardPage() {
   const { data: series, loading: evoLoading } = useAsync(
     () => api.evolution(month, rangeMonths),
     [month, rangeMonths, version],
+  )
+  const { data: savings, loading: savingsLoading } = useAsync(
+    () => api.savings(month, rangeMonths),
+    [month, rangeMonths, version],
+  )
+  const { data: burnRate, loading: burnLoading } = useAsync(
+    () => api.burnRate(month),
+    [month, version],
   )
 
   const unpaidCount = dash
@@ -145,8 +155,8 @@ export function DashboardPage() {
 
       {/* Main open-canvas asymmetric split separated by a single 1px vertical hairline */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-0">
-        {/* Left: Evolution chart directly on white canvas */}
-        <div className="lg:col-span-8 lg:pr-8">
+        {/* Left: Evolution chart + Savings & Burn Rate panels on white canvas */}
+        <div className="lg:col-span-8 lg:pr-8 flex flex-col">
           <EvolutionChart
             series={series ?? []}
             currency={currency}
@@ -154,6 +164,24 @@ export function DashboardPage() {
             onRangeChange={setRangeMonths}
             loading={evoLoading}
           />
+
+          <div className="mt-7 pt-6 border-t border-hairline grid grid-cols-1 md:grid-cols-2 gap-7 md:gap-0">
+            <div className="md:pr-6">
+              <SavingsChart
+                data={savings}
+                currency={currency}
+                rangeMonths={rangeMonths}
+                loading={savingsLoading}
+              />
+            </div>
+            <div className="pt-6 md:pt-0 border-t md:border-t-0 border-hairline md:pl-6 md:border-l">
+              <BurnRateChart
+                data={burnRate}
+                currency={currency}
+                loading={burnLoading}
+              />
+            </div>
+          </div>
         </div>
 
         {/* Right: TradingView Watchlist-style Areas panel */}

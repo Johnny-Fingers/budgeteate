@@ -2,8 +2,11 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"math"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/Johnny-Fingers/budgeteate/internal/domain"
 	"github.com/Johnny-Fingers/budgeteate/internal/repository"
@@ -62,9 +65,10 @@ func (s *MetricsService) GetMonthlyDashboard(ctx context.Context, rawMonth strin
 			idx = len(dash.Areas)
 			areaIdx[r.AreaID] = idx
 			dash.Areas = append(dash.Areas, domain.AreaMetric{
-				AreaID:   r.AreaID,
-				AreaName: r.AreaName,
-				Items:    []domain.ItemMetric{},
+				AreaID:    r.AreaID,
+				AreaName:  r.AreaName,
+				IsSavings: r.AreaIsSavings,
+				Items:     []domain.ItemMetric{},
 			})
 		}
 
@@ -171,6 +175,186 @@ func (s *MetricsService) GetEvolutionSeries(ctx context.Context, rawEndMonth str
 	}
 
 	return points, nil
+}
+
+// GetSavingsOverview computes monthly savings evolution across active areas flagged with is_savings=true.
+// USD equivalent uses each expense's recorded USD amount (either entered directly in USD or computed
+// from base currency + the purchase day's exchange_rate), or amount_base_cents when baseCurrency is USD.
+func (s *MetricsService) GetSavingsOverview(ctx context.Context, rawEndMonth string, countMonths int) (domain.SavingsOverview, error) {
+	endMonth, err := domain.ParseMonth(rawEndMonth)
+	if err != nil {
+		return domain.SavingsOverview{}, err
+	}
+	if countMonths <= 0 || countMonths > 60 {
+		return domain.SavingsOverview{}, domain.ValidationErrorf("months must be between 1 and 60 (got %d)", countMonths)
+	}
+
+	months, err := endMonth.RangeEndingAt(countMonths)
+	if err != nil {
+		return domain.SavingsOverview{}, err
+	}
+
+	hasSavings, err := s.repo.HasActiveSavingsAreas(ctx)
+	if err != nil {
+		return domain.SavingsOverview{}, err
+	}
+
+	rows, err := s.repo.GetRangeSavingsExpenses(ctx, months[0], endMonth)
+	if err != nil {
+		return domain.SavingsOverview{}, err
+	}
+
+	baseByMonth := make(map[domain.Month]int64, len(months))
+	usdByMonth := make(map[domain.Month]int64, len(months))
+	hasUSDData := s.baseCurrency == "USD"
+
+	for _, row := range rows {
+		baseByMonth[row.Month] += row.AmountBaseCents
+
+		switch {
+		case row.OriginalCurrency != nil && strings.EqualFold(*row.OriginalCurrency, "USD") && row.OriginalAmountCents != nil:
+			usdByMonth[row.Month] += *row.OriginalAmountCents
+			hasUSDData = true
+		case s.baseCurrency == "USD":
+			usdByMonth[row.Month] += row.AmountBaseCents
+			hasUSDData = true
+		}
+	}
+
+	showUSD := hasSavings && hasUSDData
+	series := make([]domain.SavingsPoint, len(months))
+	var totalBase, totalUSD int64
+
+	for i, m := range months {
+		base := baseByMonth[m]
+		totalBase += base
+		pt := domain.SavingsPoint{
+			Month:          m,
+			SavedBaseCents: base,
+		}
+		if showUSD {
+			u := usdByMonth[m]
+			totalUSD += u
+			pt.SavedUSDCents = &u
+		}
+		series[i] = pt
+	}
+
+	out := domain.SavingsOverview{
+		BaseCurrency:          s.baseCurrency,
+		HasSavingsAreas:       hasSavings,
+		HasUSDConversion:      showUSD,
+		TotalSavedBaseCents:   totalBase,
+		CurrentMonthBaseCents: baseByMonth[endMonth],
+		Series:                series,
+	}
+	if showUSD {
+		out.TotalSavedUSDCents = &totalUSD
+		curUSD := usdByMonth[endMonth]
+		out.CurrentMonthUSDCents = &curUSD
+	}
+
+	return out, nil
+}
+
+// GetMonthlyBurnRate computes daily cumulative spending pace for active non-savings areas in a month.
+func (s *MetricsService) GetMonthlyBurnRate(ctx context.Context, rawMonth string, now time.Time, loc *time.Location) (domain.MonthlyBurnRate, error) {
+	month, err := domain.ParseMonth(rawMonth)
+	if err != nil {
+		return domain.MonthlyBurnRate{}, err
+	}
+	if loc == nil {
+		loc = time.UTC
+	}
+
+	dailyRows, err := s.repo.GetMonthlyNonSavingsDailySpending(ctx, month)
+	if err != nil {
+		return domain.MonthlyBurnRate{}, err
+	}
+	budgeted, err := s.repo.GetMonthlyNonSavingsBudgetTotal(ctx, month)
+	if err != nil {
+		return domain.MonthlyBurnRate{}, err
+	}
+
+	year, mon := month.YearMonth()
+	daysInMonth := time.Date(year, time.Month(mon)+1, 0, 0, 0, 0, 0, loc).Day()
+
+	localNow := now.In(loc)
+	curMonth := domain.CurrentMonth(localNow, loc)
+
+	var daysElapsed int
+	switch {
+	case month < curMonth:
+		daysElapsed = daysInMonth
+	case month == curMonth:
+		daysElapsed = localNow.Day()
+		if daysElapsed > daysInMonth {
+			daysElapsed = daysInMonth
+		}
+	default:
+		daysElapsed = 0
+	}
+	daysRemaining := daysInMonth - daysElapsed
+
+	spentByDay := make(map[int]int64, len(dailyRows))
+	var totalSpent int64
+	maxExpenseDay := 0
+	for _, r := range dailyRows {
+		totalSpent += r.SpentCents
+		if len(r.Date) == 10 {
+			if d, parseErr := strconv.Atoi(r.Date[8:10]); parseErr == nil && d >= 1 && d <= daysInMonth {
+				spentByDay[d] += r.SpentCents
+				if d > maxExpenseDay {
+					maxExpenseDay = d
+				}
+			}
+		}
+	}
+
+	plotEndDay := daysElapsed
+	if maxExpenseDay > plotEndDay {
+		plotEndDay = maxExpenseDay
+	}
+
+	points := make([]domain.BurnRateDay, 0, plotEndDay)
+	var cum int64
+	for d := 1; d <= plotEndDay; d++ {
+		daySpent := spentByDay[d]
+		cum += daySpent
+		points = append(points, domain.BurnRateDay{
+			Day:             d,
+			Date:            fmt.Sprintf("%s-%02d", month, d),
+			DailySpentCents: daySpent,
+			CumSpentCents:   cum,
+		})
+	}
+
+	var dailyAvg, idealDaily, remainingDaily, projected int64
+	if daysElapsed > 0 {
+		dailyAvg = int64(math.Round(float64(totalSpent) / float64(daysElapsed)))
+		projected = int64(math.Round((float64(totalSpent) / float64(daysElapsed)) * float64(daysInMonth)))
+	}
+	if budgeted > 0 {
+		idealDaily = int64(math.Round(float64(budgeted) / float64(daysInMonth)))
+		if daysRemaining > 0 && budgeted > totalSpent {
+			remainingDaily = int64(math.Round(float64(budgeted-totalSpent) / float64(daysRemaining)))
+		}
+	}
+
+	return domain.MonthlyBurnRate{
+		Month:               month,
+		BaseCurrency:        s.baseCurrency,
+		DaysInMonth:         daysInMonth,
+		DaysElapsed:         daysElapsed,
+		DaysRemaining:       daysRemaining,
+		TotalSpentCents:     totalSpent,
+		BudgetedCents:       budgeted,
+		DailyAverageCents:   dailyAvg,
+		IdealDailyCents:     idealDaily,
+		RemainingDailyCents: remainingDaily,
+		ProjectedMonthCents: projected,
+		Points:              points,
+	}, nil
 }
 
 func percentDelta(previous, current int64) *float64 {

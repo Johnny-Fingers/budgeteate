@@ -555,6 +555,97 @@ func TestExpensesFilterExcludesArchivedAreas(t *testing.T) {
 	}
 }
 
+func TestSavingsAndBurnRateEndpoints(t *testing.T) {
+	h := newTestHarness(t)
+	loginResp := h.login(t, "2580")
+	if loginResp.StatusCode != http.StatusOK {
+		t.Fatalf("login failed: %d", loginResp.StatusCode)
+	}
+	loginResp.Body.Close()
+
+	// Create savings area + normal area.
+	resp := h.doJSON(t, http.MethodPost, "/api/areas", map[string]any{
+		"name":       "Ahorro",
+		"is_savings": true,
+	})
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("POST savings area: want 201, got %d", resp.StatusCode)
+	}
+	var savArea domain.Area
+	decodeBody(t, resp, &savArea)
+	if !savArea.IsSavings {
+		t.Fatalf("unexpected savings area response: %+v", savArea)
+	}
+
+	resp = h.doJSON(t, http.MethodPost, "/api/areas", map[string]any{"name": "Comida"})
+	var foodArea domain.Area
+	decodeBody(t, resp, &foodArea)
+
+	resp = h.doJSON(t, http.MethodPost, "/api/items", map[string]any{"area_id": savArea.ID, "name": "Dólares"})
+	var savItem domain.Item
+	decodeBody(t, resp, &savItem)
+
+	resp = h.doJSON(t, http.MethodPost, "/api/items", map[string]any{"area_id": foodArea.ID, "name": "Súper"})
+	var foodItem domain.Item
+	decodeBody(t, resp, &foodItem)
+
+	// Record one savings expense in ARS with day's USD exchange rate (ARS 120.000 @ 1200 -> USD 100)
+	// and one consumption expense (ARS 50.000).
+	r1 := h.doJSON(t, http.MethodPost, "/api/expenses", map[string]any{
+		"item_id":           savItem.ID,
+		"description":       "Ahorro mensual",
+		"amount_base_cents": 120000_00,
+		"original_currency": "USD",
+		"exchange_rate":     1200.0,
+		"expense_date":      "2026-12-03",
+	})
+	if r1.StatusCode != http.StatusCreated {
+		t.Fatalf("POST savings expense: want 201, got %d", r1.StatusCode)
+	}
+	r1.Body.Close()
+
+	r2 := h.doJSON(t, http.MethodPost, "/api/expenses", map[string]any{
+		"item_id":           foodItem.ID,
+		"description":       "Compras",
+		"amount_base_cents": 50000_00,
+		"expense_date":      "2026-12-04",
+	})
+	r2.Body.Close()
+
+	// GET /api/metrics/savings
+	savResp := h.doJSON(t, http.MethodGet, "/api/metrics/savings?end_month=2026-12&months=6", nil)
+	if savResp.StatusCode != http.StatusOK {
+		t.Fatalf("GET /api/metrics/savings: want 200, got %d", savResp.StatusCode)
+	}
+	var savOut domain.SavingsOverview
+	decodeBody(t, savResp, &savOut)
+	if !savOut.HasSavingsAreas || !savOut.HasUSDConversion || savOut.TotalSavedBaseCents != 120000_00 || savOut.TotalSavedUSDCents == nil || *savOut.TotalSavedUSDCents != 100_00 {
+		t.Fatalf("unexpected savings metrics: %+v", savOut)
+	}
+
+	// GET /api/metrics/burn-rate (excludes savings area, only sees 50k consumption)
+	burnResp := h.doJSON(t, http.MethodGet, "/api/metrics/burn-rate?month=2026-12", nil)
+	if burnResp.StatusCode != http.StatusOK {
+		t.Fatalf("GET /api/metrics/burn-rate: want 200, got %d", burnResp.StatusCode)
+	}
+	var burnOut domain.MonthlyBurnRate
+	decodeBody(t, burnResp, &burnOut)
+	if burnOut.TotalSpentCents != 50000_00 || burnOut.DaysInMonth != 31 {
+		t.Fatalf("unexpected burn rate metrics: %+v", burnOut)
+	}
+
+	// PATCH is_savings to false works cleanly.
+	offResp := h.doJSON(t, http.MethodPatch, "/api/areas/"+itoa(savArea.ID), map[string]any{"is_savings": false})
+	if offResp.StatusCode != http.StatusOK {
+		t.Fatalf("PATCH is_savings=false: want 200, got %d", offResp.StatusCode)
+	}
+	var updatedArea domain.Area
+	decodeBody(t, offResp, &updatedArea)
+	if updatedArea.IsSavings {
+		t.Fatalf("expected is_savings=false, got %+v", updatedArea)
+	}
+}
+
 func itoa(v int64) string {
 	return string(bytes.TrimSpace([]byte(jsonNumber(v))))
 }

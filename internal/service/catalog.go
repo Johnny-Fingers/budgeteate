@@ -16,10 +16,17 @@ func NewCatalogService(repo *repository.CatalogRepository) *CatalogService {
 	return &CatalogService{repo: repo}
 }
 
+type CreateAreaInput struct {
+	Name      string
+	SortOrder int
+	IsSavings bool
+}
+
 type UpdateAreaInput struct {
 	Name      *string
 	SortOrder *int
 	IsActive  *bool
+	IsSavings *bool
 }
 
 type UpdateItemInput struct {
@@ -34,11 +41,18 @@ func (s *CatalogService) ListAreasWithItems(ctx context.Context, includeInactive
 }
 
 func (s *CatalogService) CreateArea(ctx context.Context, name string, sortOrder int) (domain.Area, error) {
-	name = strings.TrimSpace(name)
+	return s.CreateAreaWithOptions(ctx, CreateAreaInput{
+		Name:      name,
+		SortOrder: sortOrder,
+	})
+}
+
+func (s *CatalogService) CreateAreaWithOptions(ctx context.Context, in CreateAreaInput) (domain.Area, error) {
+	name := strings.TrimSpace(in.Name)
 	if name == "" {
 		return domain.Area{}, domain.ValidationErrorf("area name is required")
 	}
-	return s.repo.CreateArea(ctx, name, sortOrder)
+	return s.repo.CreateArea(ctx, name, in.SortOrder, in.IsSavings)
 }
 
 func (s *CatalogService) GetAreaByID(ctx context.Context, id int64) (domain.Area, error) {
@@ -52,7 +66,7 @@ func (s *CatalogService) UpdateArea(ctx context.Context, id int64, in UpdateArea
 	if id <= 0 {
 		return domain.Area{}, domain.ValidationErrorf("invalid area id")
 	}
-	if in.Name == nil && in.SortOrder == nil && in.IsActive == nil {
+	if in.Name == nil && in.SortOrder == nil && in.IsActive == nil && in.IsSavings == nil {
 		return domain.Area{}, domain.ValidationErrorf("at least one field to update is required")
 	}
 
@@ -79,7 +93,12 @@ func (s *CatalogService) UpdateArea(ctx context.Context, id int64, in UpdateArea
 		isActive = *in.IsActive
 	}
 
-	return s.repo.UpdateArea(ctx, id, name, sortOrder, isActive)
+	isSavings := existing.IsSavings
+	if in.IsSavings != nil {
+		isSavings = *in.IsSavings
+	}
+
+	return s.repo.UpdateArea(ctx, id, name, sortOrder, isActive, isSavings)
 }
 
 func (s *CatalogService) ArchiveArea(ctx context.Context, id int64) error {

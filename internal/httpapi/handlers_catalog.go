@@ -20,13 +20,18 @@ func (s *Server) handleCreateArea(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Name      string `json:"name"`
 		SortOrder int    `json:"sort_order"`
+		IsSavings bool   `json:"is_savings"`
 	}
 	if err := decodeJSON(w, r, &req); err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
 
-	area, err := s.catalog.CreateArea(r.Context(), req.Name, req.SortOrder)
+	area, err := s.catalog.CreateAreaWithOptions(r.Context(), service.CreateAreaInput{
+		Name:      req.Name,
+		SortOrder: req.SortOrder,
+		IsSavings: req.IsSavings,
+	})
 	if err != nil {
 		s.writeDomainError(w, err)
 		return
@@ -45,6 +50,7 @@ func (s *Server) handleUpdateArea(w http.ResponseWriter, r *http.Request) {
 		Name      *string `json:"name"`
 		SortOrder *int    `json:"sort_order"`
 		IsActive  *bool   `json:"is_active"`
+		IsSavings *bool   `json:"is_savings"`
 	}
 	if err := decodeJSON(w, r, &req); err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
@@ -55,6 +61,7 @@ func (s *Server) handleUpdateArea(w http.ResponseWriter, r *http.Request) {
 		Name:      req.Name,
 		SortOrder: req.SortOrder,
 		IsActive:  req.IsActive,
+		IsSavings: req.IsSavings,
 	})
 	if err != nil {
 		s.writeDomainError(w, err)

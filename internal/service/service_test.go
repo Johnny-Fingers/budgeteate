@@ -611,3 +611,134 @@ func TestMonthlyDashboardIncludesEmptyActiveAreas(t *testing.T) {
 		t.Fatalf("unexpected empty areas payload: %+v", dash.Areas)
 	}
 }
+
+func TestSavingsOverviewAndBurnRateMetrics(t *testing.T) {
+	ctx := context.Background()
+	env := newTestEnv(t)
+	loc, _ := time.LoadLocation("America/Argentina/Buenos_Aires")
+
+	boolPtr := func(v bool) *bool { return &v }
+
+	// Create one savings area and one regular consumption area.
+	ahorro, err := env.catalog.CreateAreaWithOptions(ctx, CreateAreaInput{
+		Name:      "Ahorro e Inversiones",
+		SortOrder: 1,
+		IsSavings: true,
+	})
+	if err != nil {
+		t.Fatalf("CreateAreaWithOptions ahorro: %v", err)
+	}
+	if !ahorro.IsSavings {
+		t.Fatalf("unexpected savings area: %+v", ahorro)
+	}
+	cedears, _ := env.catalog.CreateItem(ctx, ahorro.ID, "CEDEARs", 1)
+
+	consumo, _ := env.catalog.CreateArea(ctx, "Consumo", 2)
+	super, _ := env.catalog.CreateItem(ctx, consumo.ID, "Supermercado", 1)
+
+	// Budgets in 2026-12: savings 300k, consumption 310k (so burn rate ideal daily = 10k/day in 31-day month).
+	_, _ = env.budget.UpsertBudgetEntry(ctx, "2026-12", cedears.ID, 300000_00)
+	_, _ = env.budget.UpsertBudgetEntry(ctx, "2026-12", super.ID, 310000_00)
+
+	// Savings expenses with per-day exchange rates:
+	// - Nov 2026: ARS 240.000 @ 1200 (base -> USD computed = USD 200.00)
+	// - Dec 2026: ARS 120.000 @ 1200 (USD 100.00) + direct USD 50 @ 1300 (ARS 65.000, USD 50.00)
+	//   => Dec total base = 185.000, Dec total USD = 150.00; Overall total base = 425.000, USD = 350.00
+	_, err = env.expenses.CreateExpense(ctx, ExpenseInput{
+		ItemID:          cedears.ID,
+		Description:     "Ahorro nov",
+		AmountBaseCents: 240000_00,
+		Foreign: &domain.ForeignAmount{
+			Currency:     "USD",
+			ExchangeRate: 1200.0,
+		},
+		ExpenseDate: "2026-11-10",
+	})
+	if err != nil {
+		t.Fatalf("CreateExpense ahorro nov: %v", err)
+	}
+	_, err = env.expenses.CreateExpense(ctx, ExpenseInput{
+		ItemID:          cedears.ID,
+		Description:     "Ahorro dic ARS con tasa del día",
+		AmountBaseCents: 120000_00,
+		Foreign: &domain.ForeignAmount{
+			Currency:     "USD",
+			ExchangeRate: 1200.0,
+		},
+		ExpenseDate: "2026-12-02",
+	})
+	if err != nil {
+		t.Fatalf("CreateExpense ahorro dic ARS: %v", err)
+	}
+	_, err = env.expenses.CreateExpense(ctx, ExpenseInput{
+		ItemID:      cedears.ID,
+		Description: "Compra USD directa",
+		Foreign: &domain.ForeignAmount{
+			Currency:     "USD",
+			AmountCents:  50_00,
+			ExchangeRate: 1300.0,
+		},
+		ExpenseDate: "2026-12-05",
+	})
+	if err != nil {
+		t.Fatalf("CreateExpense ahorro dic USD: %v", err)
+	}
+
+	// Consumption expenses in Dec 2026: day 2 = 60k, day 5 = 40k => total 100k.
+	_, _ = env.expenses.CreateExpense(ctx, ExpenseInput{
+		ItemID:          super.ID,
+		Description:     "Súper 1",
+		AmountBaseCents: 60000_00,
+		ExpenseDate:     "2026-12-02",
+	})
+	_, _ = env.expenses.CreateExpense(ctx, ExpenseInput{
+		ItemID:          super.ID,
+		Description:     "Súper 2",
+		AmountBaseCents: 40000_00,
+		ExpenseDate:     "2026-12-05",
+	})
+
+	// 1. Savings overview over 3 months ending 2026-12.
+	sav, err := env.metrics.GetSavingsOverview(ctx, "2026-12", 3)
+	if err != nil {
+		t.Fatalf("GetSavingsOverview: %v", err)
+	}
+	if !sav.HasSavingsAreas || !sav.HasUSDConversion {
+		t.Fatalf("expected HasSavingsAreas=true and HasUSDConversion=true, got %+v", sav)
+	}
+	if sav.TotalSavedBaseCents != 425000_00 || sav.TotalSavedUSDCents == nil || *sav.TotalSavedUSDCents != 350_00 {
+		t.Fatalf("unexpected total savings: base=%d usd=%v", sav.TotalSavedBaseCents, sav.TotalSavedUSDCents)
+	}
+	if sav.CurrentMonthBaseCents != 185000_00 || sav.CurrentMonthUSDCents == nil || *sav.CurrentMonthUSDCents != 150_00 {
+		t.Fatalf("unexpected current month savings: base=%d usd=%v", sav.CurrentMonthBaseCents, sav.CurrentMonthUSDCents)
+	}
+	if len(sav.Series) != 3 || sav.Series[1].SavedBaseCents != 240000_00 || *sav.Series[1].SavedUSDCents != 200_00 {
+		t.Fatalf("unexpected savings series: %+v", sav.Series)
+	}
+
+	// 2. Burn rate on 2026-12-10 (10 days elapsed, 21 remaining):
+	// Excludes savings (185k), counts only consumption (100k) and consumption budget (310k).
+	nowDec10 := time.Date(2026, 12, 10, 15, 0, 0, 0, loc)
+	burn, err := env.metrics.GetMonthlyBurnRate(ctx, "2026-12", nowDec10, loc)
+	if err != nil {
+		t.Fatalf("GetMonthlyBurnRate: %v", err)
+	}
+	if burn.DaysInMonth != 31 || burn.DaysElapsed != 10 || burn.DaysRemaining != 21 {
+		t.Fatalf("unexpected burn days: %+v", burn)
+	}
+	if burn.TotalSpentCents != 100000_00 || burn.BudgetedCents != 310000_00 {
+		t.Fatalf("expected non-savings spent=100k budget=310k, got spent=%d budget=%d", burn.TotalSpentCents, burn.BudgetedCents)
+	}
+	if burn.DailyAverageCents != 10000_00 || burn.IdealDailyCents != 10000_00 || burn.RemainingDailyCents != 10000_00 || burn.ProjectedMonthCents != 310000_00 {
+		t.Fatalf("unexpected burn rate metrics: %+v", burn)
+	}
+	if len(burn.Points) != 10 || burn.Points[1].CumSpentCents != 60000_00 || burn.Points[4].CumSpentCents != 100000_00 || burn.Points[9].CumSpentCents != 100000_00 {
+		t.Fatalf("unexpected burn cumulative points: %+v", burn.Points)
+	}
+
+	// 3. Toggling is_savings off works cleanly.
+	turnedOff, err := env.catalog.UpdateArea(ctx, ahorro.ID, UpdateAreaInput{IsSavings: boolPtr(false)})
+	if err != nil || turnedOff.IsSavings {
+		t.Fatalf("expected is_savings=false, got %+v (err=%v)", turnedOff, err)
+	}
+}
